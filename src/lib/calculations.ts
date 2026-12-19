@@ -27,6 +27,15 @@ function validatePositive(value: number | undefined | null, name: string): numbe
   return safe;
 }
 
+export const butterworthQtc = Math.SQRT1_2;
+
+export function sealedStartVolume(vas: number, qts: number) {
+  const volume = qts < butterworthQtc
+    ? vas / ((butterworthQtc / qts) ** 2 - 1)
+    : 1.5 * vas;
+  return Math.round(volume * 100) / 100 || volume;
+}
+
 /**
  * Ported from oldapp/js/controllers.js - calTS method
  * Calculates derived driver parameters based on Thiele-Small parameters
@@ -100,34 +109,10 @@ export function calculateDriverParameters(driver: Partial<Driver>): Partial<Driv
       ? Math.round(100 * (Math.pow(safeDiv(driver.vas, recPortedVb), 0.31) * driver.fs)) / 100
       : 0;
 
-  // Recommended sealed enclosure volume (Vb)
-  // Using Thiele-Small alignment formula with Butterworth target (Qtc = 0.577)
-  //
-  // EQUATIONS TESTED:
-  // 1. Vb = Vas * Qts (too small)
-  // 2. Vb = Vas / (2*Qts^2 - 1) (Butterworth, equivalent to #4)
-  // 3. Vb = Vas / Qts (inverse, too large)
-  // 4. Vb = Vas / [(Qtc/Qts)^2 - 1] where Qtc = 0.577 (Butterworth alignment) ← SELECTED
-  // 5. Vb = 1.5 * Vas (simple rule of thumb, fallback)
-  // 6. Vb = Vas / (2*(Qts^2 - 0.5)) (critical damping formula)
-  //
-  // FINAL IMPLEMENTATION: Using form #4 (Thiele-Small with Butterworth alignment)
-  // Qtc = 0.577 provides optimal flat bass response with smooth rolloff
-  const QTC_BUTTERWORTH = 0.577;
-  const recSealedVb =
-    driver.vas
-      ? (() => {
-          if (!qts || qts <= 0) return 0;
-          const denom = Math.pow(QTC_BUTTERWORTH / qts, 2) - 1;
-          if (denom > 0.1) {
-            // Butterworth alignment: Vb = Vas / [(Qtc/Qts)^2 - 1]
-            return Math.round(100 * (driver.vas / denom)) / 100;
-          } else {
-            // Fallback to simple rule of thumb if alignment invalid
-            return Math.round(100 * (driver.vas * 1.5)) / 100;
-          }
-        })()
-      : 0;
+  // A finite sealed box always raises Qtc above Qts.
+  const recSealedVb = driver.vas && qts > 0
+    ? sealedStartVolume(driver.vas, qts)
+    : 0;
 
   // -3dB frequency for sealed enclosure
   const recSealedFb =
@@ -136,7 +121,6 @@ export function calculateDriverParameters(driver: Partial<Driver>): Partial<Driv
       : 0;
 
   // -3dB frequency for sealed enclosure (F3)
-  // For sealed enclosures with Butterworth alignment (Qtc = 0.577)
   const recSealedF3 =
     driver.fs && recSealedVb && driver.vas && recSealedVb > 0
       ? Math.round(100 * (Math.pow(safeDiv(driver.vas, recSealedVb), 0.31) * driver.fs)) / 100

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { ResponseChart } from '../ResponseChart';
+import { butterworthQtc, sealedStartVolume } from '../lib/calculations';
 import {
-  splSweep,
+  maxSplSweep,
   types,
   features,
   calculate,
@@ -191,11 +192,17 @@ function PortSection({
 
 function defaults(driver: Driver, type: Design['type']) {
   const ported = type !== 'Sealed' && type !== 'Bandpass 4';
+  let volume = ported ? driver.recPortedVb : sealedStartVolume(driver.vas, driver.qts!);
+  if (type === 'Bandpass 4') {
+    // Keep the original rear chamber starting point independent of sealed presets.
+    const denominator = (0.577 / driver.qts!) ** 2 - 1;
+    volume = Math.round(100 * (denominator > 0.1 ? driver.vas / denominator : 1.5 * driver.vas)) / 100;
+  }
   return {
     driverId: driver.id,
     type,
     alignment: 'Custom' as NonNullable<Design['alignment']>,
-    vb: litres((ported ? driver.recPortedVb : driver.recSealedVb) || 50),
+    vb: litres(volume || 50),
     fb: String((ported ? driver.recPortedFb : driver.recSealedFb) || 45),
   };
 }
@@ -447,7 +454,13 @@ function Editor({ existing, close }: { existing?: Design; close: () => void }) {
             items={presets}
             label={(item) => (item === 'Custom' ? 'Recommended' : item)}
             value={form.alignment}
-            select={(alignment) => set({ ...form, alignment })}
+            select={(alignment) => {
+              if (driver && form.type === 'Sealed' && alignment === 'Custom') {
+                set({ ...form, alignment, vb: defaults(driver, form.type).vb });
+              } else {
+                set({ ...form, alignment });
+              }
+            }}
           />
         ) : null}
         <Text style={s.label}>DRIVER MOUNTING · Qts {driver?.qts?.toFixed(5)}</Text>
@@ -496,6 +509,13 @@ function Editor({ existing, close }: { existing?: Design; close: () => void }) {
           ) : null}
           {(rear || pr) && custom ? field('fb', band ? 'Rear tuning (Hz)' : 'Tuning (Hz)') : null}
         </View>
+        {form.type === 'Sealed' && custom && driver ? (
+          <Text style={s.note}>
+            {driver.qts! >= butterworthQtc
+              ? 'Qts is too high for Butterworth B2. The editable starting volume uses 1.5 × effective Vas.'
+              : 'Recommended targets Qtc 0.707. Select it again to reset the volume.'}
+          </Text>
+        ) : null}
         {standard ? (
           <View style={{ gap: 5 }}>
             <View style={[s.row, { justifyContent: 'space-between' }]}>
@@ -591,14 +611,17 @@ function Editor({ existing, close }: { existing?: Design; close: () => void }) {
         {error && error !== issue ? <Text style={s.error}>{error}</Text> : null}
         {preview && driver ? (
           <View style={{ gap: 4 }}>
-            <Text style={s.heading}>SPL preview</Text>
+            <Text style={s.heading}>Max SPL preview</Text>
             {pr ? (
               <Text style={s.note}>Passive radiator designs support mass sizing only.</Text>
             ) : (
               <>
-                <Text style={s.note}>Estimated dB SPL at 1 m · 1 W total · Frequency (Hz)</Text>
+                <Text style={s.note}>
+                  Estimated dB SPL at 1 m · Limited by rated power and Xmax at each frequency (Hz).
+                </Text>
                 <ResponseChart
-                  curves={[{ id: 'preview', color: accent, points: splSweep(preview, driver) }]}
+                  wide
+                  curves={[{ id: 'preview', color: accent, points: maxSplSweep(preview, driver) }]}
                 />
               </>
             )}

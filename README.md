@@ -27,7 +27,9 @@ In Designs, choose a driver, enclosure and mounting. Sealed presets calculate
 volume for Butterworth B2, Bessel or critical damping. Ported presets calculate
 volume and tuning for B4 or QB3. Try the Eminence 3012LF-4 for either. B4
 displays the required series resistance per driver if the original Qts is low.
-Recommended starts with editable volume and tuning values. Isobaric counts physical drivers,
+For sealed boxes, Recommended starts at Butterworth B2 (Qtc ≈ 0.707) and allows
+volume edits. Tap Recommended again to reset the volume. When Qts is at or above
+the target, the starting volume is 1.5 × effective Vas. Isobaric counts physical drivers,
 with each pair contributing half a single driver's Vas.
 
 Bandpass 4 has a sealed rear chamber. Bandpass 6 parallel vents both chambers
@@ -36,13 +38,14 @@ tuning uses the rear volume alone. Enter net litres. Check physical duct lengths
 displacement and clearance independently. Infinite baffle assumes perfect
 isolation. Passive radiator estimates the mass for one radiator, without a curve.
 
-Simulate opens in Max SPL mode. Each frequency uses the lower of the rated
+The Design preview and the default Simulate view both show Max SPL.
+Each frequency uses the lower of the rated
 power estimate and the one-way Xmax limit in half-space at 1 m. The model
 uses net radiated flow, including vents. It assumes coherent drivers, ideal
 ports and no amplifier clipping, power compression or nonlinear losses.
 This is a sine-wave envelope, not a safe continuous operating level. Check Sd
 in older libraries, which may have stored nominal cone areas.
-SPL mode retains the design preview’s 1 W total at 1 m estimate.
+Simulate → SPL shows the 1 W total at 1 m estimate.
 Simulate → Relative shows 10–500 Hz ideal small-signal response with no leakage,
 inductance, port losses, room gain or power limits. Bandpass edges use the peak
 within this sweep. Other edges use the 0 dB mass-controlled reference.

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { butterworthQtc } from '../lib/calculations';
 import { Text, View } from 'react-native';
 import { driverFields, rebuild, upsert, type Driver } from '../model';
 import { useLibrary } from '../store';
@@ -72,6 +73,7 @@ export default function Drivers() {
           <Text style={s.label}>RECOMMENDED ENCLOSURES</Text>
           <Text style={s.note}>
             Ported {d.recPortedVb} L at {d.recPortedFb} Hz{'\n'}Sealed {d.recSealedVb} L
+            {d.qts! >= butterworthQtc ? ' (fallback, 1.5 × Vas)' : ' (Qtc 0.707)'}
           </Text>
           <View style={s.row}>
             <Button label="Edit" onPress={() => edit(d)} />

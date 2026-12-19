@@ -1,5 +1,5 @@
 import type { Design as Legacy, Driver } from './lib/types';
-import { enrichDesign } from './lib/calculations';
+import { butterworthQtc, enrichDesign } from './lib/calculations';
 
 export const types = [
   'Ported',
@@ -52,7 +52,7 @@ export function features(type: Kind) {
     presets: type === 'Sealed' ? sealed : type === 'Ported' ? reflex : (['Custom'] as const),
   };
 }
-const targets = { 'Butterworth B2': Math.SQRT1_2, Bessel: 1 / Math.sqrt(3), Critical: 0.5 };
+const targets = { 'Butterworth B2': butterworthQtc, Bessel: 1 / Math.sqrt(3), Critical: 0.5 };
 const b4 = Math.sin(Math.PI / 8);
 function requirePositive(label: string, ...values: unknown[]) {
   if (values.some((n) => typeof n !== 'number' || !Number.isFinite(n) || n <= 0))

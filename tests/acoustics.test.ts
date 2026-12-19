@@ -14,7 +14,8 @@ import {
   sweep,
   type Design,
 } from '../src/acoustics';
-import { initialLibrary, restore } from '../src/model';
+import { initialLibrary, rebuild, restore } from '../src/model';
+import { enrichDriver } from '../src/lib/calculations';
 
 const driver = { ...initialLibrary().drivers[0], fs: 30, qts: 0.4, vas: 60 };
 const box: Design = {
@@ -35,6 +36,19 @@ const box: Design = {
 function close(actual: number, expected: number) {
   assert.ok(Math.abs(actual - expected) < 1e-8, actual + ' != ' + expected);
 }
+
+test('sealed recommendation starts at B2, with a fallback only for unreachable targets', () => {
+  for (const qts of [0.4, 0.69]) {
+    const d = enrichDriver({ ...driver, qts });
+    const b2 = calculate({ ...box, alignment: 'Butterworth B2' }, d);
+    assert.equal(d.recSealedVb, Math.round(b2.vb * 100) / 100);
+  }
+  for (const qts of [Math.SQRT1_2, 0.8]) {
+    assert.equal(enrichDriver({ ...driver, qts }).recSealedVb, 90);
+  }
+  const saved = rebuild({ ...initialLibrary(), drivers: [driver], designs: [box] });
+  assert.equal(saved.designs[0].vb, box.vb);
+});
 
 test('complex network reference magnitudes, including both port resonances', () => {
   // Python loudspeaker-engineering response.py, Fs 30 Hz, Qts .4, Vas 60 L.
@@ -89,7 +103,7 @@ test('passive mass, sizing-only output and backup migration', () => {
   const again = restore(JSON.stringify(saved), library);
   assert.deepEqual(JSON.parse(JSON.stringify(again)), JSON.parse(JSON.stringify(saved)));
 });
-test('SPL preview follows the draft and shares one watt across drivers', () => {
+test('Simulate SPL mode shares one watt across drivers', () => {
   const unit = initialLibrary().drivers[0];
   const level = (d: Design) => splSweep(d, unit)[200].y;
   close(level(box), unit.spl! + sweep(box, unit)[200].y);
