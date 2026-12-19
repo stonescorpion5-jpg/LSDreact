@@ -1,12 +1,17 @@
 # Loudspeaker Designer for Expo
 
-From the repository root, run `cd mobile`, then `npm ci` on a clean checkout.
+From the repository root, use Node.js 24 and run `npm ci` on a clean checkout.
 Run `npm start` for Expo, or `npm run web` for the browser.
 Use an SDK 58 compatible Expo client or development build for device testing.
 
-The Expo app imports the calculation engine, sample drivers and types directly
-from `../app/lib`. Keep the parent repository when building. The Next.js app
-and its FTP deployment still use the root package.
+## Website deployment
+
+Pushes to `main` and manual runs of the GitHub Actions workflow run the checks,
+export the site with `WEB_BASE_PATH=/LSD npm run build`, and upload `dist/`
+to `/LSD/` using the FTP_SERVER, FTP_USERNAME and FTP_PASSWORD repository secrets.
+The web server must serve directory indexes for direct links and refreshes.
+When adding a new tab, include its path in `scripts/web-routes.cjs`.
+For hosting at the domain root, run `npm run build` without WEB_BASE_PATH.
 
 ## Transfer a library
 

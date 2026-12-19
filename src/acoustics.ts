@@ -1,5 +1,5 @@
-import type { Design as Legacy, Driver } from '../../app/lib/types';
-import { enrichDesign } from '../../app/lib/calculations';
+import type { Design as Legacy, Driver } from './lib/types';
+import { enrichDesign } from './lib/calculations';
 
 export const types = [
   'Ported',

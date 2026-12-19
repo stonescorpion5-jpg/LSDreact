@@ -1,7 +1,7 @@
-import { enrichDriver } from '../../app/lib/calculations';
-import { seedDrivers } from '../../app/lib/seedData';
+import { enrichDriver } from './lib/calculations';
+import { seedDrivers } from './lib/seedData';
 import { calculate, types, type Design } from './acoustics';
-import type { Driver } from '../../app/lib/types';
+import type { Driver } from './lib/types';
 export type { Design, Driver };
 
 export type Library = {

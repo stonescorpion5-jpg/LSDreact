@@ -8,7 +8,10 @@ on:
 
 concurrency:
   group: ftp-production
-  cancel-in-progress: true
+  cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
   deploy:
@@ -21,13 +24,21 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Build static site
+      - name: Check Expo app
+        run: |
+          npx tsc --noEmit
+          npm run lint
+          npm test
+
+      - name: Export Expo web
+        env:
+          WEB_BASE_PATH: /LSD
         run: npm run build
 
       - name: Deploy static site to /LSD/
@@ -38,5 +49,5 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftp
           port: 21
-          local-dir: ./out/
+          local-dir: ./dist/
           server-dir: /LSD/
