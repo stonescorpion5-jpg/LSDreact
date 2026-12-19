@@ -1,0 +1,338 @@
+import { useState, type ReactNode } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+
+export const fontFamily = Platform.select({
+  web: '-apple-system, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+  ios: 'System',
+  default: 'sans-serif',
+});
+
+export const ink = '#171717',
+  accent = '#000000',
+  muted = '#565656',
+  line = '#dedede',
+  surface = '#f4f4f4';
+export const s = StyleSheet.create({
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
+  card: {
+    backgroundColor: 'white',
+    borderRadius: 0,
+    borderWidth: 1,
+    borderColor: line,
+    padding: 16,
+    gap: 12,
+  },
+  heading: { fontFamily, fontSize: 19, fontWeight: '700', color: ink },
+  note: { fontFamily, fontSize: 15, lineHeight: 22, color: muted },
+  label: { fontFamily, color: accent, fontSize: 12, fontWeight: '700', letterSpacing: 1 },
+  error: {
+    fontFamily,
+    color: ink,
+    fontWeight: '600',
+    borderLeftWidth: 3,
+    borderLeftColor: ink,
+    paddingLeft: 10,
+    fontSize: 15,
+  },
+  field: {
+    fontFamily,
+    padding: 12,
+    borderRadius: 0,
+    backgroundColor: surface,
+    fontSize: 16,
+    color: ink,
+    minHeight: 46,
+  },
+});
+export function Page({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      style={{ flex: 1, backgroundColor: 'white' }}
+    >
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{
+          width: '100%',
+          maxWidth: 760,
+          alignSelf: 'center',
+          padding: 18,
+          gap: 14,
+          paddingBottom: 54,
+        }}
+      >
+        <Text style={s.label}>LOUDSPEAKER DESIGNER</Text>
+        <Text
+          accessibilityRole="header"
+          style={{ fontFamily, fontSize: 30, fontWeight: '800', color: ink }}
+        >
+          {title}
+        </Text>
+        {children}
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+export function Button({
+  label,
+  onPress,
+  primary,
+  danger,
+}: {
+  label: string;
+  onPress: () => void;
+  primary?: boolean;
+  danger?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => ({
+        backgroundColor: danger ? 'white' : primary ? accent : '#ebebeb',
+        borderWidth: danger ? 1 : 0,
+        borderColor: '#999999',
+        opacity: pressed ? 0.65 : 1,
+        paddingHorizontal: 15,
+        paddingVertical: 12,
+        minHeight: 44,
+        borderRadius: 0,
+        justifyContent: 'center',
+        maxWidth: '100%',
+      })}
+    >
+      <Text
+        style={{
+          fontFamily,
+          fontWeight: '600',
+          textAlign: 'center',
+          color: primary ? 'white' : ink,
+        }}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+export function Field({
+  label,
+  value,
+  onChange,
+  text = false,
+}: {
+  label: string;
+  value: string;
+  onChange?: (v: string) => void;
+  text?: boolean;
+}) {
+  return (
+    <View
+      style={{ flexGrow: 1, flexShrink: 1, minWidth: 0, flexBasis: text ? '100%' : 128, gap: 5 }}
+    >
+      <Text style={s.note}>{label}</Text>
+      <TextInput
+        accessibilityLabel={label}
+        style={[s.field, !onChange && { color: muted, backgroundColor: '#e8e8e8' }]}
+        readOnly={!onChange}
+        value={value}
+        onChangeText={(v) => onChange?.(text ? v : v.replace(',', '.'))}
+        keyboardType={text ? 'default' : 'decimal-pad'}
+      />
+    </View>
+  );
+}
+export function Choice<T extends string>({
+  items,
+  value,
+  select,
+  label = (item) => item,
+}: {
+  items: readonly T[];
+  value: T;
+  select: (v: T) => void;
+  label?: (item: T) => string;
+}) {
+  return (
+    <View style={s.row}>
+      {items.map((item) => (
+        <Button
+          key={item}
+          label={label(item)}
+          primary={value === item}
+          onPress={() => select(item)}
+        />
+      ))}
+    </View>
+  );
+}
+export function Confirm({ label, action }: { label: string; action: () => void }) {
+  const [asking, setAsking] = useState(false);
+  return asking ? (
+    <View style={s.row}>
+      <Button
+        danger
+        label={'Confirm ' + label.toLowerCase()}
+        onPress={() => {
+          setAsking(false);
+          action();
+        }}
+      />
+      <Button label="Cancel" onPress={() => setAsking(false)} />
+    </View>
+  ) : (
+    <Button danger label={label} onPress={() => setAsking(true)} />
+  );
+}
+export function Dropdown<T extends string>({
+  label,
+  options,
+  value,
+  select,
+}: {
+  label: string;
+  options: { label: string; value: T }[];
+  value: T;
+  select: (value: T) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const current = options.find((option) => option.value === value);
+  return (
+    <View style={{ gap: 5 }}>
+      <Text style={s.note}>{label}</Text>
+      {Platform.OS === 'web' ? (
+        <select
+          aria-label={label}
+          value={value}
+          onChange={(event) => select(event.target.value as T)}
+          style={{ ...s.field, border: 0, width: '100%' }}
+        >
+          {!current ? (
+            <option value={value} disabled>
+              Choose {label.toLowerCase()}
+            </option>
+          ) : null}
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            accessibilityValue={{ text: current?.label }}
+            accessibilityState={{ expanded: open }}
+            onPress={() => setOpen(!open)}
+            style={[
+              s.row,
+              { backgroundColor: surface, padding: 12, borderRadius: 0, minHeight: 46 },
+            ]}
+          >
+            <Text style={{ fontFamily, flex: 1, color: ink, fontSize: 16 }}>
+              {current?.label ?? 'Choose ' + label.toLowerCase()}
+            </Text>
+            <Text style={{ fontFamily, color: accent }}>{open ? '▲' : '▼'}</Text>
+          </Pressable>
+          {open ? (
+            <ScrollView
+              nestedScrollEnabled
+              keyboardShouldPersistTaps="handled"
+              style={{ maxHeight: 240 }}
+            >
+              {options.map((option) => (
+                <Pressable
+                  key={option.value}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: option.value === value }}
+                  style={{
+                    padding: 14,
+                    backgroundColor: option.value === value ? '#e8e8e8' : 'white',
+                  }}
+                  onPress={() => {
+                    select(option.value);
+                    setOpen(false);
+                  }}
+                >
+                  <Text style={{ fontFamily, color: ink, fontSize: 16 }}>{option.label}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          ) : null}
+        </>
+      )}
+    </View>
+  );
+}
+
+export function CountInput({
+  label,
+  value,
+  step,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  step: number;
+  onChange: (v: string) => void;
+}) {
+  const count = Number(value);
+  function adjust(up: boolean) {
+    const units = count / step;
+    const next = step * (up ? Math.floor(units) + 1 : Math.ceil(units) - 1);
+    if (Number.isSafeInteger(next)) onChange(String(Math.max(step, next)));
+  }
+  return (
+    <View style={{ gap: 5 }}>
+      <Text style={s.note}>{label}</Text>
+      <View
+        style={{
+          flexDirection: 'row',
+          backgroundColor: surface,
+          borderRadius: 0,
+          alignItems: 'center',
+        }}
+      >
+        <TextInput
+          accessibilityLabel={label}
+          keyboardType="number-pad"
+          value={value}
+          style={[s.field, { flex: 1 }]}
+          onChangeText={(v) => {
+            if (/^\d*$/.test(v)) onChange(v);
+          }}
+        />
+        <View>
+          {[true, false].map((up) => (
+            <Pressable
+              key={String(up)}
+              accessibilityRole="button"
+              accessibilityLabel={(up ? 'Increase' : 'Decrease') + ' number of drivers'}
+              disabled={!up && count <= step}
+              onPress={() => adjust(up)}
+              style={({ pressed }) => ({
+                width: 48,
+                height: Platform.OS === 'web' ? 24 : 34,
+                alignItems: 'center',
+                justifyContent: 'center',
+                opacity: pressed || (!up && count <= step) ? 0.4 : 1,
+              })}
+            >
+              <Text style={{ fontFamily, color: accent, fontSize: 13 }}>{up ? '▲' : '▼'}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
+    </View>
+  );
+}

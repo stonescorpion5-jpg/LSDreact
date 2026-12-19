@@ -1,36 +1,55 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Loudspeaker Designer for Expo
 
-## Getting Started
+From the repository root, run `cd mobile`, then `npm ci` on a clean checkout.
+Run `npm start` for Expo, or `npm run web` for the browser.
+Use an SDK 58 compatible Expo client or development build for device testing.
 
-First, run the development server:
+The Expo app imports the calculation engine, sample drivers and types directly
+from `../app/lib`. Keep the parent repository when building. The Next.js app
+and its FTP deployment still use the root package.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Transfer a library
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+In the original web app, export all drivers and designs together as JSON.
+In Expo, open Settings → Import JSON, review the totals, then choose Merge.
+The import replaces matching IDs and keeps other records. The original site
+assigns timestamped IDs to sample drivers, so those may appear twice.
+Back up the library before merging. Storage is local to each browser or device.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Enclosure models
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+In Designs, choose a driver, enclosure and mounting. Sealed presets calculate
+volume for Butterworth B2, Bessel or critical damping. Ported presets calculate
+volume and tuning for B4 or QB3. Try the Eminence 3012LF-4 for either. B4
+displays the required series resistance per driver if the original Qts is low.
+Recommended starts with editable volume and tuning values. Isobaric counts physical drivers,
+with each pair contributing half a single driver's Vas.
 
-## Learn More
+Bandpass 4 has a sealed rear chamber. Bandpass 6 parallel vents both chambers
+outside. Bandpass 6 series vents the rear into the front. Its nominal rear
+tuning uses the rear volume alone. Enter net litres. Check physical duct lengths,
+displacement and clearance independently. Infinite baffle assumes perfect
+isolation. Passive radiator estimates the mass for one radiator, without a curve.
 
-To learn more about Next.js, take a look at the following resources:
+Simulate opens in Max SPL mode. Each frequency uses the lower of the rated
+power estimate and the one-way Xmax limit in half-space at 1 m. The model
+uses net radiated flow, including vents. It assumes coherent drivers, ideal
+ports and no amplifier clipping, power compression or nonlinear losses.
+This is a sine-wave envelope, not a safe continuous operating level. Check Sd
+in older libraries, which may have stored nominal cone areas.
+SPL mode retains the design preview’s 1 W total at 1 m estimate.
+Simulate → Relative shows 10–500 Hz ideal small-signal response with no leakage,
+inductance, port losses, room gain or power limits. Bandpass edges use the peak
+within this sweep. Other edges use the 0 dB mass-controlled reference.
+Existing backups import into Expo. New
+enclosure types require the Expo app to read them.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Checks
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- `npm test` compares against independent complex-network reference data
+  and checks alignment constraints and backup migration.
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `npx tsc --noEmit` and `npm run lint`
+- `npx expo export --platform all` builds JS bundles in dist, not signed apps.
+- On a phone, create a ported and a sealed design, compare them in Simulate,
+  restart the app, and share and reimport a backup through Settings.
