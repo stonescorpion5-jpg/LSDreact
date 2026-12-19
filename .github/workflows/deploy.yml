@@ -39,4 +39,4 @@ jobs:
           protocol: ftp
           port: 21
           local-dir: ./out/
-          server-dir: /www.sospedals.com/LSD/
+          server-dir: /LSD/
