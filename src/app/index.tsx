@@ -79,7 +79,7 @@ export default function Drivers() {
                 </>
               }
               side={
-                <View style={s.card}>
+                <View style={s.details}>
                   <Text style={s.label}>RECOMMENDED ENCLOSURES</Text>
                   <Text style={s.note}>
                     Ported {d.recPortedVb} L at {d.recPortedFb} Hz{'\n'}Sealed {d.recSealedVb} L

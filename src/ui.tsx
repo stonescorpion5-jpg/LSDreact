@@ -33,6 +33,7 @@ export const s = StyleSheet.create({
     padding: 16,
     gap: 12,
   },
+  details: { gap: 12 },
   heading: { fontFamily, fontSize: 19, fontWeight: '700', color: ink },
   note: { fontFamily, fontSize: 15, lineHeight: 22, color: muted },
   label: { fontFamily, color: accent, fontSize: 12, fontWeight: '700', letterSpacing: 1 },

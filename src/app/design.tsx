@@ -745,7 +745,7 @@ function Details({ d, driver, unit }: { d: Design; driver: Driver; unit: 'cm' | 
   const k = 1 / q ** 2 - 2;
   const mass = pr ? radiator(d) : null;
   return (
-    <View style={s.card}>
+    <View style={s.details}>
       <Text style={s.label}>
         {d.alignment && d.alignment !== 'Custom' ? d.alignment + ' · ' : ''}Effective Vas{' '}
         {vas.toFixed(2)} L
