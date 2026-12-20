@@ -2,15 +2,32 @@ import { Fragment, useEffect, useState } from 'react';
 import { useNavigation } from 'expo-router';
 import type { BottomTabNavigationProp } from 'expo-router/tabs';
 import { butterworthQtc } from '../lib/calculations';
-import { Text, View } from 'react-native';
-import { driverFields, rebuild, upsert, type Driver } from '../model';
+import { Image, Text, View } from 'react-native';
+import { driverFields, rebuild, upsert, validImageUrl, type Driver } from '../model';
 import { useLibrary } from '../store';
 import { Button, CardGrid, Confirm, Dropdown, Field, Page, SplitPanels, line, s } from '../ui';
+
+function ProductImage({ driver, size }: { driver: Partial<Driver>; size: number }) {
+  const [failed, setFailed] = useState<string[]>([]);
+  const uri = driver.imageData && !failed.includes(driver.imageData) ? driver.imageData : driver.imageUrl;
+  if (!uri || failed.includes(uri)) return null;
+  return (
+    <Image
+      source={{ uri }}
+      accessibilityLabel={`Product image of ${driver.brand ?? ''} ${driver.model ?? ''}`}
+      resizeMode="contain"
+      style={{ width: size, height: size, alignSelf: 'flex-start' }}
+      onError={() => setFailed((previous) => [...previous, uri])}
+    />
+  );
+}
 
 function Editor({ driver, close }: { driver: Partial<Driver>; close: () => void }) {
   const { data, save } = useLibrary();
   const [brand, setBrand] = useState(driver.brand ?? '');
   const [model, setModel] = useState(driver.model ?? '');
+  const [imageUrl, setImageUrl] = useState(driver.imageUrl ?? '');
+  const [imageData, setImageData] = useState(driver.imageData);
   const fields = Object.keys(driverFields) as (keyof typeof driverFields)[];
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(fields.map((k) => [k, String(driver[k] ?? '')])),
@@ -18,9 +35,13 @@ function Editor({ driver, close }: { driver: Partial<Driver>; close: () => void 
   const [error, setError] = useState('');
   function submit() {
     try {
+      if (imageUrl.trim() && !validImageUrl(imageUrl.trim())) throw Error('Enter a valid HTTP or HTTPS product image URL.');
       const params = Object.fromEntries(fields.map((k) => [k, Number(values[k])]));
       const item = {
+        ...driver,
         id: driver.id ?? String(Date.now()),
+        imageUrl: imageUrl.trim() || undefined,
+        imageData,
         brand: brand.trim(),
         model: model.trim(),
         ...params,
@@ -36,6 +57,11 @@ function Editor({ driver, close }: { driver: Partial<Driver>; close: () => void 
       <View style={s.card}>
         <Field text label="Brand" value={brand} onChange={setBrand} />
         <Field text label="Model" value={model} onChange={setModel} />
+        <ProductImage driver={{ ...driver, imageData, imageUrl }} size={220} />
+        <Field text label="Product image URL (optional)" value={imageUrl} onChange={(value) => { setImageUrl(value); setImageData(undefined); }} />
+        {imageUrl || imageData ? (
+          <Button label="Remove product image" onPress={() => { setImageUrl(''); setImageData(undefined); }} />
+        ) : null}
         <View style={s.row}>
           {fields.map((k) => (
             <Field
@@ -136,6 +162,7 @@ export default function Drivers() {
                   largerPanel="side"
                   main={
                     <>
+                      <ProductImage driver={d} size={100} />
                       <Text style={s.heading}>
                         {d.brand} {d.model}
                       </Text>

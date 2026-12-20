@@ -13,6 +13,11 @@ export interface Driver {
   rms: number;
   re?: number;
   le?: number;
+  imageData?: string;
+  imageUrl?: string;
+  sourceUrl?: string;
+  capturedAt?: string;
+  publishedQts?: number;
   brandModel?: string;
   dd3?: number;
   ebp?: number;

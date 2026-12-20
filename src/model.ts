@@ -52,9 +52,34 @@ export function validDriver(d: Driver) {
   );
 }
 
+export function validImageUrl(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length > 4096) return false;
+  try {
+    const parsed = new URL(value);
+    return ['https:', 'http:'].includes(parsed.protocol) && !parsed.username && !parsed.password;
+  } catch {
+    return false;
+  }
+}
+
+export function validImageData(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= 180000 &&
+    /^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
+}
+
+export function restoreDriverTransfer(raw: string, current: Library): Library {
+  const input = JSON.parse(raw);
+  if (!input || !Array.isArray(input.drivers) || !input.drivers.length)
+    throw Error('No drivers received.');
+  // The extension bridge accepts drivers only; it cannot modify preferences or designs directly.
+  return restore(JSON.stringify({ drivers: input.drivers }), current);
+}
+
 export function rebuild(data: Library): Library {
   const drivers = data.drivers.map((d) => {
     if (!validDriver(d)) throw Error('Check driver names and parameters.');
+    if (d.imageData !== undefined && !validImageData(d.imageData)) throw Error('Invalid product image data.');
+    if (d.imageUrl !== undefined && !validImageUrl(d.imageUrl)) throw Error('Invalid product image URL.');
     return enrichDriver(d);
   });
   const designs = data.designs.map((d) => {

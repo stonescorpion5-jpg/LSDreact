@@ -198,6 +198,11 @@ export function enrichDriver(driver: Partial<Driver>): Driver {
     rms: driver.rms || 0,
     re: driver.re,
     le: driver.le,
+    imageData: driver.imageData,
+    imageUrl: driver.imageUrl,
+    sourceUrl: driver.sourceUrl,
+    capturedAt: driver.capturedAt,
+    publishedQts: driver.publishedQts,
     ...calculated,
   } as Driver;
 }
