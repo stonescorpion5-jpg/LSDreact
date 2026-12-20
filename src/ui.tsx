@@ -8,6 +8,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
 
 export const fontFamily = Platform.select({
@@ -53,7 +54,15 @@ export const s = StyleSheet.create({
     minHeight: 46,
   },
 });
-export function Page({ title, children }: { title: string; children: ReactNode }) {
+export function Page({
+  title,
+  children,
+  wide = false,
+}: {
+  title: string;
+  children: ReactNode;
+  wide?: boolean;
+}) {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -63,7 +72,7 @@ export function Page({ title, children }: { title: string; children: ReactNode }
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           width: '100%',
-          maxWidth: 760,
+          maxWidth: wide ? 1440 : 760,
           alignSelf: 'center',
           padding: 18,
           gap: 14,
@@ -82,6 +91,28 @@ export function Page({ title, children }: { title: string; children: ReactNode }
     </KeyboardAvoidingView>
   );
 }
+// Keep both panels mounted when resizing so form state and focus are preserved.
+export function SplitPanels({
+  main,
+  side,
+  largerPanel,
+}: {
+  main: ReactNode;
+  side: ReactNode;
+  largerPanel: 'main' | 'side';
+}) {
+  const { width } = useWindowDimensions();
+  const split = width >= 1000;
+  const mainFlex = largerPanel === 'main' ? 2 : 1;
+  const sideFlex = largerPanel === 'side' ? 2 : 1;
+  return (
+    <View style={{ flexDirection: split ? 'row' : 'column', gap: 14, alignItems: 'stretch' }}>
+      <View style={{ gap: 14, minWidth: 0, flex: split ? mainFlex : undefined }}>{main}</View>
+      <View style={{ gap: 14, minWidth: 0, flex: split ? sideFlex : undefined }}>{side}</View>
+    </View>
+  );
+}
+
 export function Button({
   label,
   onPress,

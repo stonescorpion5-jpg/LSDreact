@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useLocalSearchParams, useNavigation } from 'expo-router';
+import type { BottomTabNavigationProp } from 'expo-router/tabs';
 import { ResponseChart } from '../ResponseChart';
 import { butterworthQtc, sealedStartVolume } from '../lib/calculations';
 import {
@@ -16,7 +18,7 @@ import {
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { positive, rebuild, upsert, type Design, type Driver } from '../model';
 import { useLibrary } from '../store';
-import { accent, Button, Choice, Confirm, CountInput, Dropdown, Field, Page, s } from '../ui';
+import { accent, Button, Choice, Confirm, CountInput, Dropdown, Field, Page, SplitPanels, s } from '../ui';
 
 const litresPerCubicFoot = 28.316846592;
 // Each entry records the driver configuration it was entered for. Saved
@@ -390,252 +392,266 @@ function Editor({ existing, close }: { existing?: Design; close: () => void }) {
     }
   }
   return (
-    <Page title={existing ? 'Edit design' : 'New design'}>
-      <TextInput
-        accessibilityLabel="Design name"
-        placeholder="Design name"
-        placeholderTextColor={s.note.color}
-        style={s.field}
-        value={form.name}
-        onChangeText={(name) => set({ ...form, name })}
-      />
-      <View style={s.card}>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Dropdown
-              label="Brand"
-              options={[
-                { value: '', label: 'All brands' },
-                ...brands.map((value) => ({ value, label: value })),
-              ]}
-              value={brand}
-              select={(next) => {
-                setBrand(next);
-                if (
-                  !data.drivers.some((d) => (!next || d.brand === next) && d.size === Number(size))
-                )
-                  setSize('');
-              }}
-            />
-          </View>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Dropdown
-              label="Size"
-              options={[
-                { value: '', label: 'All sizes' },
-                ...sizes.map((n) => ({ value: String(n), label: n + '″' })),
-              ]}
-              value={size}
-              select={setSize}
-            />
-          </View>
-        </View>
-        <Dropdown
-          label="Driver"
-          options={matching.map((d) => ({ value: d.id, label: d.brand + ' ' + d.model }))}
-          value={form.driverId}
-          select={(id) => {
-            const selected = matching.find((d) => d.id === id);
-            if (selected && id !== form.driverId)
-              set({ ...form, ...defaults(selected, form.type), alignment: form.alignment });
-          }}
-        />
-        <Dropdown
-          label="Enclosure type"
-          options={types.map((type) => ({ value: type, label: type }))}
-          value={form.type}
-          select={(type) => {
-            if (type !== form.type)
-              set({ ...form, ...defaults(driver ?? first, type), driverId: form.driverId });
-          }}
-        />
-        {presets.length > 1 ? (
-          <Choice
-            items={presets}
-            label={(item) => (item === 'Custom' ? 'Recommended' : item)}
-            value={form.alignment}
-            select={(alignment) => {
-              if (driver && form.type === 'Sealed' && alignment === 'Custom') {
-                set({ ...form, alignment, vb: defaults(driver, form.type).vb });
-              } else {
-                set({ ...form, alignment });
-              }
-            }}
-          />
-        ) : null}
-        <Text style={s.label}>DRIVER MOUNTING · Qts {driver?.qts?.toFixed(5)}</Text>
-        <Choice
-          items={['Standard', 'Isobaric'] as const}
-          value={form.isobaric ? 'Isobaric' : 'Standard'}
-          select={(mode) =>
-            set({ ...form, isobaric: mode === 'Isobaric', nod: mode === 'Isobaric' ? '2' : '1' })
-          }
-        />
-        <CountInput
-          label="Number of drivers"
-          value={form.nod}
-          step={form.isobaric ? 2 : 1}
-          onChange={(nod) => set({ ...form, nod })}
-        />
-        {form.isobaric ? (
-          <Text style={s.note}>
-            Closely coupled pairs. Two drivers share one exposed cone and half the single-driver
-            Vas.
-          </Text>
-        ) : null}
-        {ib ? (
-          <Text style={s.note}>
-            Assumes complete front and rear isolation with negligible rear stiffness.
-          </Text>
-        ) : null}
-        {band ? (
-          <Text style={s.label}>
-            REAR ·{' '}
-            {rear
-              ? form.type === 'Bandpass 6 series'
-                ? 'VENT TO FRONT'
-                : 'VENT TO AIR'
-              : 'SEALED'}
-          </Text>
-        ) : null}
-        <View style={[s.row, { alignItems: 'flex-end' }]}>
-          {!ib && custom ? (
-            <VolumeField
-              factor={factor}
-              label={band ? 'Rear net' : 'Volume'}
-              value={form.vb}
-              onChange={(vb) => set({ ...form, vb })}
-            />
-          ) : null}
-          {(rear || pr) && custom ? field('fb', band ? 'Rear tuning (Hz)' : 'Tuning (Hz)') : null}
-        </View>
-        {form.type === 'Sealed' && custom && driver ? (
-          <Text style={s.note}>
-            {driver.qts! >= butterworthQtc
-              ? 'Qts is too high for Butterworth B2. The editable starting volume uses 1.5 × effective Vas.'
-              : 'Recommended targets Qtc 0.707. Select it again to reset the volume.'}
-          </Text>
-        ) : null}
-        {standard ? (
-          <View style={{ gap: 5 }}>
-            <View style={[s.row, { justifyContent: 'space-between' }]}>
-              <Text style={s.label}>BOX DIMENSIONS</Text>
-              <UnitToggle
-                label="Dimensions"
-                options={['cm', 'in'] as const}
-                unit={boxUnit}
-                select={setBoxUnit}
-              />
-            </View>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              {dimension('width', 'Width')}
-              {dimension('height', 'Height')}
-              <Field
-                label={'Depth (' + boxUnit + ')'}
-                value={preview?.box?.depth[boxUnit].toFixed(2) ?? '—'}
-              />
-            </View>
-          </View>
-        ) : null}
-        {rear ? (
-          <PortSection
-            title={
-              !band ? 'PORT' : form.type === 'Bandpass 6 series' ? 'INTERNAL PORT' : 'REAR PORT'
-            }
-            shape={form.rearShape}
-            changeShape={(rearShape) => set({ ...form, rearShape })}
-            entry={band ? form.rearPort : form.regularPort}
-            changeEntry={(entry) =>
-              set(band ? { ...form, rearPort: entry! } : { ...form, regularPort: entry })
-            }
-            count={form.np}
-            changeCount={(np) => set({ ...form, np })}
-            unit={portUnit}
-            selectUnit={setPortUnit}
-            spec={rearSpec}
-            automatic={!band}
-          />
-        ) : null}
-        {form.type === 'Bandpass 6 series' ? (
-          <Text style={s.note}>Internal vent tuning uses the rear volume alone.</Text>
-        ) : null}
-        {band ? (
+    <Page title={existing ? 'Edit design' : 'New design'} wide>
+      <SplitPanels
+        largerPanel="side"
+        main={
           <>
-            <Text style={s.label}>FRONT · VENT TO AIR</Text>
-            <View style={[s.row, { alignItems: 'flex-end' }]}>
-              <VolumeField
-                factor={factor}
-                label="Front net"
-                value={form.frontVolume}
-                onChange={(frontVolume) => set({ ...form, frontVolume })}
-              />
-              {field('frontHz', 'Front tuning (Hz)')}
-            </View>
-            <PortSection
-              title="FRONT PORT"
-              shape={form.frontShape}
-              changeShape={(frontShape) => set({ ...form, frontShape })}
-              entry={form.frontPort}
-              changeEntry={(entry) => set({ ...form, frontPort: entry! })}
-              count={form.frontPorts}
-              changeCount={(frontPorts) => set({ ...form, frontPorts })}
-              unit={portUnit}
-              selectUnit={setPortUnit}
-              spec={frontSpec}
-              automatic={false}
+            <TextInput
+              accessibilityLabel="Design name"
+              placeholder="Design name"
+              placeholderTextColor={s.note.color}
+              style={s.field}
+              value={form.name}
+              onChangeText={(name) => set({ ...form, name })}
             />
-            <Text style={s.note}>
-              Starting values only. Use net volumes after subtracting driver, duct and brace
-              displacement.
-            </Text>
-          </>
-        ) : null}
-        {rear || band ? (
-          <Text style={s.note}>Length assumes one flanged end and one free end.</Text>
-        ) : null}
-        {pr ? (
-          <>
-            <Text style={s.label}>ONE PASSIVE RADIATOR</Text>
-            <View style={s.row}>
-              {field('radiatorArea', 'Area (cm²)')}
-              {field('compliance', 'Cms (mm/N)')}
-              {field('movingMass', 'Moving mass (g)')}
-            </View>
-          </>
-        ) : null}
-        {preview && driver ? (
-          <Details d={preview} driver={driver} unit={standard ? boxUnit : unit} />
-        ) : (
-          <Text style={s.error}>{issue}</Text>
-        )}
-        {error && error !== issue ? <Text style={s.error}>{error}</Text> : null}
-        {preview && driver ? (
-          <View style={{ gap: 4 }}>
-            <Text style={s.heading}>Max SPL preview</Text>
-            {pr ? (
-              <Text style={s.note}>Passive radiator designs support mass sizing only.</Text>
-            ) : (
-              <>
-                <Text style={s.note}>
-                  Estimated dB SPL at 1 m · Limited by rated power and Xmax at each frequency (Hz).
-                </Text>
-                <ResponseChart
-                  wide
-                  curves={[{ id: 'preview', color: accent, points: maxSplSweep(preview, driver) }]}
+            <View style={s.card}>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Dropdown
+                    label="Brand"
+                    options={[
+                      { value: '', label: 'All brands' },
+                      ...brands.map((value) => ({ value, label: value })),
+                    ]}
+                    value={brand}
+                    select={(next) => {
+                      setBrand(next);
+                      if (
+                        !data.drivers.some((d) => (!next || d.brand === next) && d.size === Number(size))
+                      )
+                        setSize('');
+                    }}
+                  />
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Dropdown
+                    label="Size"
+                    options={[
+                      { value: '', label: 'All sizes' },
+                      ...sizes.map((n) => ({ value: String(n), label: n + '″' })),
+                    ]}
+                    value={size}
+                    select={setSize}
+                  />
+                </View>
+              </View>
+              <Dropdown
+                label="Driver"
+                options={matching.map((d) => ({ value: d.id, label: d.brand + ' ' + d.model }))}
+                value={form.driverId}
+                select={(id) => {
+                  const selected = matching.find((d) => d.id === id);
+                  if (selected && id !== form.driverId)
+                    set({ ...form, ...defaults(selected, form.type), alignment: form.alignment });
+                }}
+              />
+              <Dropdown
+                label="Enclosure type"
+                options={types.map((type) => ({ value: type, label: type }))}
+                value={form.type}
+                select={(type) => {
+                  if (type !== form.type)
+                    set({ ...form, ...defaults(driver ?? first, type), driverId: form.driverId });
+                }}
+              />
+              {presets.length > 1 ? (
+                <Choice
+                  items={presets}
+                  label={(item) => (item === 'Custom' ? 'Recommended' : item)}
+                  value={form.alignment}
+                  select={(alignment) => {
+                    if (driver && form.type === 'Sealed' && alignment === 'Custom') {
+                      set({ ...form, alignment, vb: defaults(driver, form.type).vb });
+                    } else {
+                      set({ ...form, alignment });
+                    }
+                  }}
                 />
-              </>
+              ) : null}
+              <Text style={s.label}>DRIVER MOUNTING · Qts {driver?.qts?.toFixed(5)}</Text>
+              <Choice
+                items={['Standard', 'Isobaric'] as const}
+                value={form.isobaric ? 'Isobaric' : 'Standard'}
+                select={(mode) =>
+                  set({ ...form, isobaric: mode === 'Isobaric', nod: mode === 'Isobaric' ? '2' : '1' })
+                }
+              />
+              <CountInput
+                label="Number of drivers"
+                value={form.nod}
+                step={form.isobaric ? 2 : 1}
+                onChange={(nod) => set({ ...form, nod })}
+              />
+              {form.isobaric ? (
+                <Text style={s.note}>
+                  Closely coupled pairs. Two drivers share one exposed cone and half the single-driver
+                  Vas.
+                </Text>
+              ) : null}
+              {ib ? (
+                <Text style={s.note}>
+                  Assumes complete front and rear isolation with negligible rear stiffness.
+                </Text>
+              ) : null}
+              {band ? (
+                <Text style={s.label}>
+                  REAR ·{' '}
+                  {rear
+                    ? form.type === 'Bandpass 6 series'
+                      ? 'VENT TO FRONT'
+                      : 'VENT TO AIR'
+                    : 'SEALED'}
+                </Text>
+              ) : null}
+              <View style={[s.row, { alignItems: 'flex-end' }]}>
+                {!ib && custom ? (
+                  <VolumeField
+                    factor={factor}
+                    label={band ? 'Rear net' : 'Volume'}
+                    value={form.vb}
+                    onChange={(vb) => set({ ...form, vb })}
+                  />
+                ) : null}
+                {(rear || pr) && custom ? field('fb', band ? 'Rear tuning (Hz)' : 'Tuning (Hz)') : null}
+              </View>
+              {form.type === 'Sealed' && custom && driver ? (
+                <Text style={s.note}>
+                  {driver.qts! >= butterworthQtc
+                    ? 'Qts is too high for Butterworth B2. The editable starting volume uses 1.5 × effective Vas.'
+                    : 'Recommended targets Qtc 0.707. Select it again to reset the volume.'}
+                </Text>
+              ) : null}
+              {standard ? (
+                <View style={{ gap: 5 }}>
+                  <View style={[s.row, { justifyContent: 'space-between' }]}>
+                    <Text style={s.label}>BOX DIMENSIONS</Text>
+                    <UnitToggle
+                      label="Dimensions"
+                      options={['cm', 'in'] as const}
+                      unit={boxUnit}
+                      select={setBoxUnit}
+                    />
+                  </View>
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    {dimension('width', 'Width')}
+                    {dimension('height', 'Height')}
+                    <Field
+                      label={'Depth (' + boxUnit + ')'}
+                      value={preview?.box?.depth[boxUnit].toFixed(2) ?? '—'}
+                    />
+                  </View>
+                </View>
+              ) : null}
+              {rear ? (
+                <PortSection
+                  title={
+                    !band ? 'PORT' : form.type === 'Bandpass 6 series' ? 'INTERNAL PORT' : 'REAR PORT'
+                  }
+                  shape={form.rearShape}
+                  changeShape={(rearShape) => set({ ...form, rearShape })}
+                  entry={band ? form.rearPort : form.regularPort}
+                  changeEntry={(entry) =>
+                    set(band ? { ...form, rearPort: entry! } : { ...form, regularPort: entry })
+                  }
+                  count={form.np}
+                  changeCount={(np) => set({ ...form, np })}
+                  unit={portUnit}
+                  selectUnit={setPortUnit}
+                  spec={rearSpec}
+                  automatic={!band}
+                />
+              ) : null}
+              {form.type === 'Bandpass 6 series' ? (
+                <Text style={s.note}>Internal vent tuning uses the rear volume alone.</Text>
+              ) : null}
+              {band ? (
+                <>
+                  <Text style={s.label}>FRONT · VENT TO AIR</Text>
+                  <View style={[s.row, { alignItems: 'flex-end' }]}>
+                    <VolumeField
+                      factor={factor}
+                      label="Front net"
+                      value={form.frontVolume}
+                      onChange={(frontVolume) => set({ ...form, frontVolume })}
+                    />
+                    {field('frontHz', 'Front tuning (Hz)')}
+                  </View>
+                  <PortSection
+                    title="FRONT PORT"
+                    shape={form.frontShape}
+                    changeShape={(frontShape) => set({ ...form, frontShape })}
+                    entry={form.frontPort}
+                    changeEntry={(entry) => set({ ...form, frontPort: entry! })}
+                    count={form.frontPorts}
+                    changeCount={(frontPorts) => set({ ...form, frontPorts })}
+                    unit={portUnit}
+                    selectUnit={setPortUnit}
+                    spec={frontSpec}
+                    automatic={false}
+                  />
+                  <Text style={s.note}>
+                    Starting values only. Use net volumes after subtracting driver, duct and brace
+                    displacement.
+                  </Text>
+                </>
+              ) : null}
+              {rear || band ? (
+                <Text style={s.note}>Length assumes one flanged end and one free end.</Text>
+              ) : null}
+              {pr ? (
+                <>
+                  <Text style={s.label}>ONE PASSIVE RADIATOR</Text>
+                  <View style={s.row}>
+                    {field('radiatorArea', 'Area (cm²)')}
+                    {field('compliance', 'Cms (mm/N)')}
+                    {field('movingMass', 'Moving mass (g)')}
+                  </View>
+                </>
+              ) : null}
+            </View>
+          </>
+        }
+        side={
+          <View style={s.card}>
+            {preview && driver ? (
+              <Details d={preview} driver={driver} unit={standard ? boxUnit : unit} />
+            ) : (
+              <Text style={s.error}>{issue}</Text>
             )}
+            {error && error !== issue ? <Text style={s.error}>{error}</Text> : null}
+            {preview && driver ? (
+              <View style={{ gap: 4 }}>
+                <Text style={s.heading}>Max SPL preview</Text>
+                {pr ? (
+                  <Text style={s.note}>Passive radiator designs support mass sizing only.</Text>
+                ) : (
+                  <>
+                    <Text style={s.note}>
+                      Estimated dB SPL at 1 m · Limited by rated power and Xmax at each frequency (Hz).
+                    </Text>
+                    <ResponseChart
+                      curves={[{ id: 'preview', color: accent, points: maxSplSweep(preview, driver) }]}
+                    />
+                  </>
+                )}
+              </View>
+            ) : null}
+            <Button primary label="Save design" onPress={submit} />
+            <Button label="Cancel" onPress={close} />
           </View>
-        ) : null}
-        <Button primary label="Save design" onPress={submit} />
-        <Button label="Cancel" onPress={close} />
-      </View>
+        }
+      />
     </Page>
   );
 }
 export default function Designs() {
   const { data, save } = useLibrary();
-  const [editing, edit] = useState<string>();
+  const { editId: editing } = useLocalSearchParams<{ editId?: string }>();
+  const navigation = useNavigation<BottomTabNavigationProp<{ design: { editId?: string } }>>();
+  function edit(editId?: string) {
+    navigation.setParams({ editId });
+  }
   const { unit } = data;
   if (!data.drivers.length)
     return (
@@ -645,7 +661,7 @@ export default function Designs() {
     );
   const existing = data.designs.find((d) => d.id === editing);
   if (editing === 'new' || existing)
-    return <Editor key={unit} existing={existing} close={() => edit(undefined)} />;
+    return <Editor key={editing + unit} existing={existing} close={() => edit(undefined)} />;
   return (
     <Page title="Designs">
       <Button primary label="+ New design" onPress={() => edit('new')} />

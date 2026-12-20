@@ -1,10 +1,11 @@
 import { useState } from 'react';
+import { router } from 'expo-router';
 import Svg, { Line } from 'react-native-svg';
 import { maxSplSweep, splSweep, sweep, limits, features } from '../acoustics';
 import { Text, View, Pressable } from 'react-native';
 import { ResponseChart } from '../ResponseChart';
 import { useLibrary } from '../store';
-import { accent, Choice, fontFamily, line, Page, s } from '../ui';
+import { accent, Choice, fontFamily, line, Page, SplitPanels, s } from '../ui';
 
 const strokes = [
   { color: '#1764e8', dash: undefined },
@@ -27,6 +28,7 @@ const descriptions = {
 export default function Simulate() {
   const { data, save } = useLibrary();
   const [mode, setMode] = useState<(typeof modes)[number]>('Max SPL');
+
   const curves = data.designs.map((d, i) => {
     const driver = data.drivers.find((v) => v.id === d.driverId)!;
     const points =
@@ -39,90 +41,104 @@ export default function Simulate() {
   });
   const visible = curves.filter((d) => d.isDisplayed && d.points.length);
   return (
-    <Page title="Simulate">
-      <View style={s.card}>
-        <Text style={s.heading}>Frequency response</Text>
-        <Text style={s.note}>{descriptions[mode]}</Text>
-        <Choice items={modes} value={mode} select={setMode} />
-        {visible.length ? (
-          <ResponseChart curves={visible} />
-        ) : (
-          <Text style={s.note}>
-            {curves.length
-              ? 'No enabled curves for this view.'
-              : 'Create a design to see its response.'}
-          </Text>
-        )}
-      </View>
-      {curves.map((d) => (
-        <View key={d.id} style={[s.card, s.row]}>
-          <View style={{ flex: 1 }}>
-            <View style={s.row}>
-              {d.points.length ? (
-                <Svg width={40} height={10}>
-                  <Line
-                    x1={0}
-                    x2={40}
-                    y1={5}
-                    y2={5}
-                    strokeWidth={1.25}
-                    stroke={d.color}
-                    strokeDasharray={d.dash}
-                  />
-                </Svg>
-              ) : null}
-              <Text style={[s.heading, { flexShrink: 1 }]}>{d.name}</Text>
-            </View>
-            <Text style={s.note}>
-              {d.type}
-              {d.isobaric ? ' · Isobaric' : ''}
-              {'\n'}
-              {!d.points.length
-                ? 'Sizing only'
-                : mode === 'Relative'
-                  ? '−3 dB vs ' +
-                    (features(d.type).band ? 'peak' : '0 dB') +
-                    ': ' +
-                    limits(d.points, features(d.type).band)
-                  : ''}
-            </Text>
+    <Page title="Simulate" wide>
+      <SplitPanels
+        largerPanel="main"
+        main={
+          <View style={s.card}>
+            <Text style={s.heading}>Frequency response</Text>
+            <Text style={s.note}>{descriptions[mode]}</Text>
+            <Choice items={modes} value={mode} select={setMode} />
+            {visible.length ? (
+              <ResponseChart curves={visible} />
+            ) : (
+              <Text style={s.note}>
+                {curves.length
+                  ? 'No enabled curves for this view.'
+                  : 'Create a design to see its response.'}
+              </Text>
+            )}
           </View>
-          <Pressable
-            accessibilityRole="checkbox"
-            accessibilityLabel={d.name}
-            accessibilityState={{
-              checked: !!d.points.length && !!d.isDisplayed,
-              disabled: !d.points.length,
-            }}
-            disabled={!d.points.length}
-            style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
-            onPress={() =>
-              save({
-                ...data,
-                designs: data.designs.map((item) =>
-                  item.id === d.id ? { ...item, isDisplayed: !item.isDisplayed } : item,
-                ),
-              })
-            }
-          >
-            <View
-              style={{
-                width: 24,
-                height: 24,
-                borderWidth: 1,
-                borderColor: d.points.length ? accent : line,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: d.points.length && d.isDisplayed ? accent : 'white',
-              }}
-            >
-              {d.points.length && d.isDisplayed ? (
-                <Text style={{ fontFamily, color: 'white', fontWeight: 'bold' }}>✓</Text>
-              ) : null}
-            </View>
-          </Pressable>
-        </View>
-      ))}
+        }
+        side={
+          <>
+            {curves.map((d) => (
+              <View key={d.id} style={[s.card, s.row]}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={'Edit ' + d.name}
+                  style={{ flex: 1 }}
+                  onPress={() => router.navigate({ pathname: '/design', params: { editId: d.id } })}
+                >
+                  <View style={s.row}>
+                    {d.points.length ? (
+                      <Svg width={40} height={10}>
+                        <Line
+                          x1={0}
+                          x2={40}
+                          y1={5}
+                          y2={5}
+                          strokeWidth={1.25}
+                          stroke={d.color}
+                          strokeDasharray={d.dash}
+                        />
+                      </Svg>
+                    ) : null}
+                    <Text style={[s.heading, { flexShrink: 1 }]}>{d.name}</Text>
+                  </View>
+                  <Text style={s.note}>
+                    {d.type}
+                    {d.isobaric ? ' · Isobaric' : ''}
+                    {'\n'}
+                    {!d.points.length
+                      ? 'Sizing only'
+                      : mode === 'Relative'
+                        ? '−3 dB vs ' +
+                          (features(d.type).band ? 'peak' : '0 dB') +
+                          ': ' +
+                          limits(d.points, features(d.type).band)
+                        : ''}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityLabel={d.name}
+                  accessibilityState={{
+                    checked: !!d.points.length && !!d.isDisplayed,
+                    disabled: !d.points.length,
+                  }}
+                  disabled={!d.points.length}
+                  style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+                  onPress={() =>
+                    save({
+                      ...data,
+                      designs: data.designs.map((item) =>
+                        item.id === d.id ? { ...item, isDisplayed: !item.isDisplayed } : item,
+                      ),
+                    })
+                  }
+                >
+                  <View
+                    style={{
+                      width: 24,
+                      height: 24,
+                      borderWidth: 1,
+                      borderColor: d.points.length ? accent : line,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: d.points.length && d.isDisplayed ? accent : 'white',
+                    }}
+                  >
+                    {d.points.length && d.isDisplayed ? (
+                      <Text style={{ fontFamily, color: 'white', fontWeight: 'bold' }}>✓</Text>
+                    ) : null}
+                  </View>
+                </Pressable>
+              </View>
+            ))}
+          </>
+        }
+      />
     </Page>
   );
 }
