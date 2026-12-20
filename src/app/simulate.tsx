@@ -37,7 +37,14 @@ export default function Simulate() {
         : mode === 'SPL'
           ? splSweep(d, driver)
           : sweep(d, driver);
-    return { ...d, points, ...strokes[i % strokes.length] };
+    const { band, ib } = features(d.type);
+    const speaker = `${d.nod} × ${driver.brand} ${driver.model}`;
+    const volume = ib
+      ? 'No box volume'
+      : band
+        ? `${(d.vb + d.frontVolume!).toFixed(2)} L net (${d.vb.toFixed(2)} L rear + ${d.frontVolume!.toFixed(2)} L front)`
+        : `${d.vb.toFixed(2)} L net`;
+    return { ...d, points, speaker, volume, ...strokes[i % strokes.length] };
   });
   const visible = curves.filter((d) => d.isDisplayed && d.points.length);
   return (
@@ -68,7 +75,8 @@ export default function Simulate() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={'Edit ' + d.name}
-                  style={{ flex: 1 }}
+                  accessibilityHint={`${d.speaker}, ${d.type}, ${d.volume}`}
+                  style={{ flex: 1, minWidth: 0 }}
                   onPress={() => router.navigate({ pathname: '/design', params: { editId: d.id } })}
                 >
                   <View style={s.row}>
@@ -88,13 +96,15 @@ export default function Simulate() {
                     <Text style={[s.heading, { flexShrink: 1 }]}>{d.name}</Text>
                   </View>
                   <Text style={s.note}>
+                    {d.speaker}
+                    {'\n'}
                     {d.type}
                     {d.isobaric ? ' · Isobaric' : ''}
-                    {'\n'}
+                    {' · '}{d.volume}
                     {!d.points.length
-                      ? 'Sizing only'
+                      ? '\nSizing only'
                       : mode === 'Relative'
-                        ? '−3 dB vs ' +
+                        ? '\n−3 dB vs ' +
                           (features(d.type).band ? 'peak' : '0 dB') +
                           ': ' +
                           limits(d.points, features(d.type).band)
