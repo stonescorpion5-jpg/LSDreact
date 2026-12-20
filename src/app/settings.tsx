@@ -6,7 +6,7 @@ import { File, Paths } from 'expo-file-system';
 import { isAvailableAsync, shareAsync } from 'expo-sharing';
 import { initialLibrary, restore, type Library } from '../model';
 import { useLibrary } from '../store';
-import { Button, Choice, Confirm, Page, s } from '../ui';
+import { Button, Choice, Confirm, Page, SplitPanels, s } from '../ui';
 
 export default function Settings() {
   const { data, save } = useLibrary();
@@ -55,51 +55,57 @@ export default function Settings() {
   }
   return (
     <Page title="Settings" maxWidth="100%">
-      <View style={s.card}>
-        <Text style={s.heading}>Box Defaults</Text>
-        <Choice
-          items={['cm', 'in'] as const}
-          value={data.unit}
-          select={(unit) => save({ ...data, unit })}
-        />
-        <Text style={s.heading}>Default enclosure</Text>
-        <Choice
-          items={types}
-          value={data.defaultType}
-          select={(defaultType) => save({ ...data, defaultType })}
-        />
-      </View>
-      <View style={s.card}>
-        <Text style={s.heading}>Local library</Text>
-        <Text style={s.note}>
-          {data.drivers.length} drivers · {data.designs.length} designs
-        </Text>
-        <Button primary label="Export JSON backup" onPress={backup} />
-        <Button label="Import JSON" onPress={load} />
-        {pending ? (
+      <SplitPanels
+        main={
           <View style={s.card}>
-            <Text style={s.note}>
-              Merge into this library and replace matching IDs? The preview contains{' '}
-              {pending.result.drivers.length} drivers and {pending.result.designs.length} designs.
-            </Text>
-            <Button
-              label="Merge"
-              primary
-              onPress={() => {
-                try {
-                  save(restore(pending.raw, data));
-                  report('Import complete.');
-                } catch (e) {
-                  report((e as Error).message);
-                }
-                preview(undefined);
-              }}
+            <Text style={s.heading}>Box Defaults</Text>
+            <Choice
+              items={['cm', 'in'] as const}
+              value={data.unit}
+              select={(unit) => save({ ...data, unit })}
             />
-            <Button label="Cancel" onPress={() => preview(undefined)} />
+            <Text style={s.heading}>Default enclosure</Text>
+            <Choice
+              items={types}
+              value={data.defaultType}
+              select={(defaultType) => save({ ...data, defaultType })}
+            />
           </View>
-        ) : null}
-        {message ? <Text style={s.note}>{message}</Text> : null}
-      </View>
+        }
+        side={
+          <View style={s.card}>
+            <Text style={s.heading}>Local library</Text>
+            <Text style={s.note}>
+              {data.drivers.length} drivers · {data.designs.length} designs
+            </Text>
+            <Button primary label="Export JSON backup" onPress={backup} />
+            <Button label="Import JSON" onPress={load} />
+            {pending ? (
+              <View style={s.card}>
+                <Text style={s.note}>
+                  Merge into this library and replace matching IDs? The preview contains{' '}
+                  {pending.result.drivers.length} drivers and {pending.result.designs.length} designs.
+                </Text>
+                <Button
+                  label="Merge"
+                  primary
+                  onPress={() => {
+                    try {
+                      save(restore(pending.raw, data));
+                      report('Import complete.');
+                    } catch (e) {
+                      report((e as Error).message);
+                    }
+                    preview(undefined);
+                  }}
+                />
+                <Button label="Cancel" onPress={() => preview(undefined)} />
+              </View>
+            ) : null}
+            {message ? <Text style={s.note}>{message}</Text> : null}
+          </View>
+        }
+      />
       <View style={s.card}>
         <Text style={s.note}>
           Reset removes custom drivers, designs and preferences on this device.

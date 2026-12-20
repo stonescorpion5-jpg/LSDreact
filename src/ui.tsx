@@ -143,7 +143,7 @@ export function SplitPanels({
 }: {
   main: ReactNode;
   side: ReactNode;
-  largerPanel: 'main' | 'side';
+  largerPanel?: 'main' | 'side';
   mainOnRight?: boolean;
   splitAt?: number;
 }) {
