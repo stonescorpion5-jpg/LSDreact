@@ -80,33 +80,35 @@ export function Page({
           paddingBottom: 54,
         }}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text style={{ fontFamily, fontSize: 18, lineHeight: 20, fontWeight: '800', color: ink }}>
-            Loudspeaker{'\n'}Designer
-          </Text>
-          <Svg
-            width={42}
-            height={42}
-            viewBox="0 0 24 24"
-            accessible={Platform.OS === 'web' ? undefined : false}
-            aria-hidden={Platform.OS === 'web' ? true : undefined}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+            <Text style={{ fontFamily, fontSize: 18, lineHeight: 20, fontWeight: '800', color: ink, flexShrink: 1 }}>
+              Loudspeaker{'\n'}Designer
+            </Text>
+            <Svg
+              width={42}
+              height={42}
+              viewBox="0 0 24 24"
+              accessible={Platform.OS === 'web' ? undefined : false}
+              aria-hidden={Platform.OS === 'web' ? true : undefined}
+            >
+              <Path
+                d={designIconPath}
+                fill="none"
+                stroke={ink}
+                strokeWidth={1.8}
+                strokeLinejoin="miter"
+                strokeLinecap="square"
+              />
+            </Svg>
+          </View>
+          <Text
+            accessibilityRole="header"
+            style={{ fontFamily, fontSize: 30, fontWeight: '800', color: ink, textAlign: 'right', flexShrink: 1 }}
           >
-            <Path
-              d={designIconPath}
-              fill="none"
-              stroke={ink}
-              strokeWidth={1.8}
-              strokeLinejoin="miter"
-              strokeLinecap="square"
-            />
-          </Svg>
+            {title}
+          </Text>
         </View>
-        <Text
-          accessibilityRole="header"
-          style={{ fontFamily, fontSize: 30, fontWeight: '800', color: ink }}
-        >
-          {title}
-        </Text>
         {children}
       </ScrollView>
     </KeyboardAvoidingView>
