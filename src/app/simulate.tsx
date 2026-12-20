@@ -41,9 +41,10 @@ export default function Simulate() {
   });
   const visible = curves.filter((d) => d.isDisplayed && d.points.length);
   return (
-    <Page title="Simulate" wide>
+    <Page title="Simulate" maxWidth={1440}>
       <SplitPanels
         largerPanel="main"
+        mainOnRight
         main={
           <View style={s.card}>
             <Text style={s.heading}>Frequency response</Text>

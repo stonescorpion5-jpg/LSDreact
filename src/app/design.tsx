@@ -18,7 +18,7 @@ import {
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { positive, rebuild, upsert, type Design, type Driver } from '../model';
 import { useLibrary } from '../store';
-import { accent, Button, Choice, Confirm, CountInput, Dropdown, Field, Page, SplitPanels, s } from '../ui';
+import { accent, Button, CardGrid, Choice, Confirm, CountInput, Dropdown, Field, Page, SplitPanels, s } from '../ui';
 
 const litresPerCubicFoot = 28.316846592;
 // Each entry records the driver configuration it was entered for. Saved
@@ -392,7 +392,7 @@ function Editor({ existing, close }: { existing?: Design; close: () => void }) {
     }
   }
   return (
-    <Page title={existing ? 'Edit design' : 'New design'} wide>
+    <Page title={existing ? 'Edit design' : 'New design'} maxWidth="100%">
       <SplitPanels
         largerPanel="side"
         main={
@@ -655,7 +655,7 @@ export default function Designs() {
   const { unit } = data;
   if (!data.drivers.length)
     return (
-      <Page title="Designs">
+      <Page title="Designs" maxWidth="100%">
         <Text style={s.note}>Add a driver in Drivers first.</Text>
       </Page>
     );
@@ -663,39 +663,48 @@ export default function Designs() {
   if (editing === 'new' || existing)
     return <Editor key={editing + unit} existing={existing} close={() => edit(undefined)} />;
   return (
-    <Page title="Designs">
+    <Page title="Designs" maxWidth="100%">
       <Button primary label="+ New design" onPress={() => edit('new')} />
       {!data.designs.length ? (
         <Text style={s.note}>
           Choose a driver to calculate your first enclosure. Compare saved curves in Simulate.
         </Text>
       ) : null}
-      {data.designs.map((d) => {
-        const driver = data.drivers.find((item) => item.id === d.driverId);
+      <CardGrid>
+        {data.designs.map((d) => {
+          const driver = data.drivers.find((item) => item.id === d.driverId);
 
-        return (
-          <View key={d.id} style={s.card}>
-            <Text style={s.label}>
-              {d.type.toUpperCase()}
-              {d.isobaric ? ' · ISOBARIC' : ''}
-            </Text>
-            <Text style={s.heading}>{d.name}</Text>
-            <Text style={s.note}>
-              {d.nod} × {driver?.brand} {driver?.model}
-            </Text>
-            {driver ? <Details d={d} driver={driver} unit={unit} /> : null}
-            <View style={s.row}>
-              <Button label="Edit" onPress={() => edit(d.id)} />
-              <Confirm
-                label="Delete"
-                action={() =>
-                  save({ ...data, designs: data.designs.filter((item) => item.id !== d.id) })
-                }
-              />
-            </View>
-          </View>
-        );
-      })}
+          return (
+            <SplitPanels
+              key={d.id}
+              splitAt={640}
+              largerPanel="side"
+              main={
+                <>
+                  <Text style={s.label}>
+                    {d.type.toUpperCase()}
+                    {d.isobaric ? ' · ISOBARIC' : ''}
+                  </Text>
+                  <Text style={s.heading}>{d.name}</Text>
+                  <Text style={s.note}>
+                    {d.nod} × {driver?.brand} {driver?.model}
+                  </Text>
+                  <View style={s.row}>
+                    <Button label="Edit" onPress={() => edit(d.id)} />
+                    <Confirm
+                      label="Delete"
+                      action={() =>
+                        save({ ...data, designs: data.designs.filter((item) => item.id !== d.id) })
+                      }
+                    />
+                  </View>
+                </>
+              }
+              side={driver ? <Details d={d} driver={driver} unit={unit} /> : null}
+            />
+          );
+        })}
+      </CardGrid>
     </Page>
   );
 }

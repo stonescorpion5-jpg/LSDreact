@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { Children, useState, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -8,7 +8,6 @@ import {
   Text,
   TextInput,
   View,
-  useWindowDimensions,
 } from 'react-native';
 
 export const fontFamily = Platform.select({
@@ -57,11 +56,11 @@ export const s = StyleSheet.create({
 export function Page({
   title,
   children,
-  wide = false,
+  maxWidth = 760,
 }: {
   title: string;
   children: ReactNode;
-  wide?: boolean;
+  maxWidth?: number | '100%';
 }) {
   return (
     <KeyboardAvoidingView
@@ -72,7 +71,7 @@ export function Page({
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           width: '100%',
-          maxWidth: wide ? 1440 : 760,
+          maxWidth,
           alignSelf: 'center',
           padding: 18,
           gap: 14,
@@ -91,22 +90,48 @@ export function Page({
     </KeyboardAvoidingView>
   );
 }
+
+export function CardGrid({ children }: { children: ReactNode }) {
+  const [width, setWidth] = useState(0);
+  const gap = 14;
+  const columns = width >= 1100 ? 3 : width >= 700 ? 2 : 1;
+  const cardWidth = columns === 1 ? '100%' : Math.floor((width - gap * (columns - 1)) / columns);
+  return (
+    <View
+      style={{ width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap }}
+      onLayout={(event) => setWidth(Math.floor(event.nativeEvent.layout.width))}
+    >
+      {Children.map(children, (child) => (
+        <View style={[s.card, { width: cardWidth, minWidth: 0 }]}>{child}</View>
+      ))}
+    </View>
+  );
+}
+
 // Keep both panels mounted when resizing so form state and focus are preserved.
 export function SplitPanels({
   main,
   side,
   largerPanel,
+  mainOnRight = false,
+  splitAt = 960,
 }: {
   main: ReactNode;
   side: ReactNode;
   largerPanel: 'main' | 'side';
+  mainOnRight?: boolean;
+  splitAt?: number;
 }) {
-  const { width } = useWindowDimensions();
-  const split = width >= 1000;
+  const [width, setWidth] = useState(0);
+  const split = width >= splitAt;
   const mainFlex = largerPanel === 'main' ? 2 : 1;
   const sideFlex = largerPanel === 'side' ? 2 : 1;
+  const direction = split ? (mainOnRight ? 'row-reverse' : 'row') : 'column';
   return (
-    <View style={{ flexDirection: split ? 'row' : 'column', gap: 14, alignItems: 'stretch' }}>
+    <View
+      style={{ flexDirection: direction, gap: 14, alignItems: 'stretch' }}
+      onLayout={(event) => setWidth(Math.floor(event.nativeEvent.layout.width))}
+    >
       <View style={{ gap: 14, minWidth: 0, flex: split ? mainFlex : undefined }}>{main}</View>
       <View style={{ gap: 14, minWidth: 0, flex: split ? sideFlex : undefined }}>{side}</View>
     </View>
