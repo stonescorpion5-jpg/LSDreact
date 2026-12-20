@@ -11,9 +11,9 @@ export type Library = {
   defaultType: Design['type'];
 };
 
-export function initialLibrary(): Library {
+export function initialLibrary(warn?: (message: string) => void): Library {
   return {
-    drivers: seedDrivers.map((driver, i) => enrichDriver({ ...driver, id: 'seed-' + i })),
+    drivers: seedDrivers.map((driver, i) => enrichDriver({ ...driver, id: 'seed-' + i }, warn)),
     designs: [],
     unit: 'cm',
     defaultType: 'Ported',
@@ -67,20 +67,20 @@ export function validImageData(value: unknown): value is string {
     /^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
 }
 
-export function restoreDriverTransfer(raw: string, current: Library): Library {
+export function restoreDriverTransfer(raw: string, current: Library, warn?: (message: string) => void): Library {
   const input = JSON.parse(raw);
   if (!input || !Array.isArray(input.drivers) || !input.drivers.length)
     throw Error('No drivers received.');
   // The extension bridge accepts drivers only; it cannot modify preferences or designs directly.
-  return restore(JSON.stringify({ drivers: input.drivers }), current);
+  return restore(JSON.stringify({ drivers: input.drivers }), current, warn);
 }
 
-export function rebuild(data: Library): Library {
+export function rebuild(data: Library, warn?: (message: string) => void): Library {
   const drivers = data.drivers.map((d) => {
     if (!validDriver(d)) throw Error('Check driver names and parameters.');
     if (d.imageData !== undefined && !validImageData(d.imageData)) throw Error('Invalid product image data.');
     if (d.imageUrl !== undefined && !validImageUrl(d.imageUrl)) throw Error('Invalid product image URL.');
-    return enrichDriver(d);
+    return enrichDriver(d, warn);
   });
   const designs = data.designs.map((d) => {
     const driver = drivers.find((item) => item.id === d.driverId);
@@ -92,7 +92,7 @@ export function rebuild(data: Library): Library {
 }
 
 // Accept the web app's full and partial exports. Never mutate the active library during preview.
-export function restore(raw: string, current: Library): Library {
+export function restore(raw: string, current: Library, warn?: (message: string) => void): Library {
   const input = JSON.parse(raw);
   if (!input || (!Array.isArray(input.drivers) && !Array.isArray(input.designs)))
     throw Error('Select a Loudspeaker Designer JSON backup.');
@@ -114,5 +114,5 @@ export function restore(raw: string, current: Library): Library {
     designs: merge<Design>(input.designs, current.designs),
     unit: input.unit === 'in' || input.unit === 'cm' ? input.unit : current.unit,
     defaultType: types.includes(input.defaultType) ? input.defaultType : current.defaultType,
-  });
+  }, warn);
 }

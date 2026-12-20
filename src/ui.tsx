@@ -37,15 +37,6 @@ export const s = StyleSheet.create({
   heading: { fontFamily, fontSize: 19, fontWeight: '700', color: ink },
   note: { fontFamily, fontSize: 15, lineHeight: 22, color: muted },
   label: { fontFamily, color: accent, fontSize: 12, fontWeight: '700', letterSpacing: 1 },
-  error: {
-    fontFamily,
-    color: ink,
-    fontWeight: '600',
-    borderLeftWidth: 3,
-    borderLeftColor: ink,
-    paddingLeft: 10,
-    fontSize: 15,
-  },
   field: {
     fontFamily,
     padding: 12,

@@ -5,11 +5,13 @@ import { getDocumentAsync } from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import { isAvailableAsync, shareAsync } from 'expo-sharing';
 import { initialLibrary, restore, type Library } from '../model';
+import { useToast } from '../toast';
 import { useLibrary } from '../store';
 import { Button, Choice, Confirm, Page, SplitPanels, s } from '../ui';
 
 export default function Settings() {
   const { data, save } = useLibrary();
+  const { show } = useToast();
   const [message, report] = useState('');
   const [pending, preview] = useState<{ raw: string; result: Library }>();
   async function load() {
@@ -22,9 +24,9 @@ export default function Settings() {
       if (result.canceled) return;
       const asset = result.assets[0];
       const raw = asset.file ? await asset.file.text() : await new File(asset.uri).text();
-      preview({ raw, result: restore(raw, data) });
+      preview({ raw, result: restore(raw, data, (message) => show(message, 'warning')) });
     } catch (e) {
-      report('Import failed. ' + (e as Error).message);
+      show('Import failed. ' + (e as Error).message);
     }
   }
   async function backup() {
@@ -50,7 +52,7 @@ export default function Settings() {
         await shareAsync(file.uri, { mimeType: 'application/json', UTI: 'public.json' });
       }
     } catch (e) {
-      report('Export failed. ' + (e as Error).message);
+      show('Export failed. ' + (e as Error).message);
     }
   }
   return (
@@ -91,10 +93,10 @@ export default function Settings() {
                   primary
                   onPress={() => {
                     try {
-                      save(restore(pending.raw, data));
+                      save(restore(pending.raw, data, (message) => show(message, 'warning')));
                       report('Import complete.');
                     } catch (e) {
-                      report((e as Error).message);
+                      show((e as Error).message);
                     }
                     preview(undefined);
                   }}
@@ -113,7 +115,7 @@ export default function Settings() {
         <Confirm
           label="Reset library"
           action={() => {
-            save(initialLibrary());
+            save(initialLibrary((message) => show(message, 'warning')));
             preview(undefined);
             report('');
           }}

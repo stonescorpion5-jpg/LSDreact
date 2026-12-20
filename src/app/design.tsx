@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useState } from 'react';
-import { useLocalSearchParams, useNavigation } from 'expo-router';
+import { Fragment, useCallback, useEffect, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
 import type { BottomTabNavigationProp } from 'expo-router/tabs';
 import { ResponseChart } from '../ResponseChart';
 import { EnclosureIcon } from '../EnclosureIcon';
@@ -18,8 +18,21 @@ import {
 } from '../acoustics';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { positive, rebuild, upsert, type Design, type Driver } from '../model';
+import { useToast } from '../toast';
 import { useLibrary } from '../store';
 import { accent, Button, CardGrid, Choice, Confirm, CountInput, Dropdown, Field, Page, SplitPanels, s } from '../ui';
+
+function useValidationToast(message: string, key: string, kind: 'error' | 'warning') {
+  const { show, dismiss } = useToast();
+  useFocusEffect(useCallback(() => {
+    if (!message) return;
+    const timer = setTimeout(() => show(message, kind, { key }), 500);
+    return () => {
+      clearTimeout(timer);
+      dismiss(key);
+    };
+  }, [message, key, kind, show, dismiss]));
+}
 
 const litresPerCubicFoot = 28.316846592;
 // Each entry records the driver configuration it was entered for. Saved
@@ -179,11 +192,6 @@ function PortSection({
             : ''}
         </Text>
       ) : null}
-      {spec && spec.length <= 0 ? (
-        <Text style={s.error}>
-          Increase the opening size or reduce tuning to get a positive port length.
-        </Text>
-      ) : null}
       {shape === 'Square' ? (
         <Text style={s.note}>
           Width and height are equal. Length uses an equal-area round port estimate.
@@ -252,11 +260,8 @@ function Editor({ existing, close }: { existing?: Design; close: () => void }) {
   const size = sizes.includes(Number(sizeFilter)) ? sizeFilter : '';
   const matching = byBrand.filter((d) => !size || d.size === Number(size));
   const driver = matching.find((d) => d.id === form.driverId);
-  const [error, setError] = useState('');
-  function set(next: typeof form) {
-    setError('');
-    update(next);
-  }
+  const { show } = useToast();
+  const set = update;
   const { band, rear, pr, ib, presets } = features(form.type);
   const standard = form.type === 'Ported' || form.type === 'Sealed';
   const count = Number(form.nod);
@@ -369,27 +374,28 @@ function Editor({ existing, close }: { existing?: Design; close: () => void }) {
       driver,
     );
   }
-  let preview: Design | undefined;
-  let issue = '';
-  try {
-    preview = draft();
-  } catch (e) {
-    issue = (e as Error).message;
-  }
+  const { preview, issue } = (() => {
+    try {
+      return { preview: draft(), issue: '' };
+    } catch (e) {
+      return { preview: undefined, issue: (e as Error).message };
+    }
+  })();
   const rearSpec = preview && rear ? designPort(preview) : undefined;
   const frontSpec = preview && band ? designPort(preview, true) : undefined;
   const invalidLength = [rearSpec, frontSpec].some((spec) => spec && spec.length <= 0);
+  useValidationToast(issue, 'design-validation', 'error');
   function submit() {
     if (invalidLength) {
-      setError('Adjust the port dimensions to get a positive length before saving.');
+      show('Adjust the port dimensions to get a positive length before saving.', 'warning');
       return;
     }
     try {
       const design = draft();
-      save(rebuild({ ...data, designs: upsert(data.designs, design) }));
+      save(rebuild({ ...data, designs: upsert(data.designs, design) }, (message) => show(message, 'warning')));
       close();
     } catch (e) {
-      setError((e as Error).message);
+      show((e as Error).message, 'error', { key: 'design-validation' });
     }
   }
   return (
@@ -617,10 +623,7 @@ function Editor({ existing, close }: { existing?: Design; close: () => void }) {
           <View style={s.card}>
             {preview && driver ? (
               <Details d={preview} driver={driver} unit={standard ? boxUnit : unit} />
-            ) : (
-              <Text style={s.error}>{issue}</Text>
-            )}
-            {error && error !== issue ? <Text style={s.error}>{error}</Text> : null}
+            ) : null}
             {preview && driver ? (
               <View style={{ gap: 4 }}>
                 <Text style={s.heading}>Max SPL preview</Text>
@@ -729,7 +732,7 @@ function Details({ d, driver, unit }: { d: Design; driver: Driver; unit: 'cm' | 
     const { shape, size, area, length, hz, n } = designPort(d, front);
     const dimension = (size / scale).toFixed(2);
     return (
-      <Text style={length > 0 ? s.note : s.error}>
+      <Text style={s.note}>
         {label} · {hz.toFixed(2)} Hz · {n} × {shape} ·{' '}
         {shape === 'Round' ? 'Ø ' + dimension : dimension + ' × ' + dimension} {unit}
         {'\n'}
@@ -743,7 +746,7 @@ function Details({ d, driver, unit }: { d: Design; driver: Driver; unit: 'cm' | 
             ' ' +
             unit +
             '² each'
-          : 'Invalid length. Increase port size or lower tuning.'}
+          : 'Length —'}
       </Text>
     );
   }
@@ -752,6 +755,14 @@ function Details({ d, driver, unit }: { d: Design; driver: Driver; unit: 'cm' | 
   const fc = driver.fs * factor;
   const k = 1 / q ** 2 - 2;
   const mass = pr ? radiator(d) : null;
+  const warningKey = 'design-warning:' + d.id;
+  const invalidPort = (rear && designPort(d).length <= 0) || (band && designPort(d, true).length <= 0);
+  const warning = invalidPort
+    ? 'Increase the opening size or reduce tuning to get a positive port length.'
+    : mass && mass.added < 0
+      ? 'Radiator too heavy by ' + (-mass.added).toFixed(2) + ' g. Change radiator or tuning.'
+      : '';
+  useValidationToast(warning, warningKey, 'warning');
   return (
     <View style={s.details}>
       <Text style={s.label}>
@@ -797,13 +808,7 @@ function Details({ d, driver, unit }: { d: Design; driver: Driver; unit: 'cm' | 
           <Text style={s.note}>
             {d.fb} Hz · Target mass {mass.total.toFixed(2)} g · Sizing only
           </Text>
-          <Text style={mass.added < 0 ? s.error : s.note}>
-            {mass.added < 0
-              ? 'Radiator too heavy by ' +
-                (-mass.added).toFixed(2) +
-                ' g. Change radiator or tuning.'
-              : 'Add ' + mass.added.toFixed(2) + ' g'}
-          </Text>
+          {mass.added >= 0 ? <Text style={s.note}>Add {mass.added.toFixed(2)} g</Text> : null}
         </>
       ) : null}
     </View>

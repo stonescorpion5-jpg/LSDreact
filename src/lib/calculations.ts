@@ -18,10 +18,10 @@ function safeValue(value: number | undefined | null, fallback: number = 0): numb
   return value;
 }
 
-function validatePositive(value: number | undefined | null, name: string): number {
+function validatePositive(value: number | undefined | null, name: string, warn?: (message: string) => void): number {
   const safe = safeValue(value);
   if (safe <= 0) {
-    console.warn(`⚠️ ${name} should be positive, got: ${value}`);
+    warn?.(`${name} should be positive, got: ${value}`);
     return 0;
   }
   return safe;
@@ -40,7 +40,7 @@ export function sealedStartVolume(vas: number, qts: number) {
  * Ported from oldapp/js/controllers.js - calTS method
  * Calculates derived driver parameters based on Thiele-Small parameters
  */
-export function calculateDriverParameters(driver: Partial<Driver>): Partial<Driver> {
+export function calculateDriverParameters(driver: Partial<Driver>, warn?: (message: string) => void): Partial<Driver> {
   const pi = 3.14;
   const ro = 1.18;
   const c = 345;
@@ -89,7 +89,7 @@ export function calculateDriverParameters(driver: Partial<Driver>): Partial<Driv
   const k2 = k1 > 0 ? 112 + 10 * Math.log10(k1) : 0;
 
   // Validate Qts is positive
-  const validQts = validatePositive(qts, 'Qts');
+  const validQts = validatePositive(qts, 'Qts', warn);
 
   // Recommended ported enclosure volume (Vb)
   const recPortedVb =
@@ -181,8 +181,8 @@ export function calculateDriverParameters(driver: Partial<Driver>): Partial<Driv
 /**
  * Merges calculated fields into a driver object
  */
-export function enrichDriver(driver: Partial<Driver>): Driver {
-  const calculated = calculateDriverParameters(driver);
+export function enrichDriver(driver: Partial<Driver>, warn?: (message: string) => void): Driver {
+  const calculated = calculateDriverParameters(driver, warn);
   return {
     id: driver.id || '',
     brand: driver.brand || '',

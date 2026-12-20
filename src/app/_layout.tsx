@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
+import { ToastProvider } from '../toast';
 import { LibraryProvider } from '../store';
 import { accent, designIconPath, muted, line, fontFamily } from '../ui';
 
@@ -17,39 +18,41 @@ const tabs = [
 export default function Layout() {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: 'white' }}>
-      <LibraryProvider>
-        <Tabs
-          screenOptions={{
-            headerShown: false,
-            tabBarLabelStyle: { fontFamily },
-            tabBarActiveTintColor: accent,
-            tabBarInactiveTintColor: muted,
-            tabBarStyle: { backgroundColor: 'white', borderTopColor: line },
-          }}
-        >
-          {tabs.map(([name, title, path]) => (
-            <Tabs.Screen
-              key={name}
-              name={name}
-              options={{
-                title,
-                tabBarIcon: ({ color }) => (
-                  <Svg width={24} height={24} viewBox="0 0 24 24">
-                    <Path
-                      d={path}
-                      stroke={color}
-                      strokeWidth={1.8}
-                      fill="none"
-                      strokeLinejoin="miter"
-                      strokeLinecap="square"
-                    />
-                  </Svg>
-                ),
-              }}
-            />
-          ))}
-        </Tabs>
-      </LibraryProvider>
+      <ToastProvider>
+        <LibraryProvider>
+          <Tabs
+            screenOptions={{
+              headerShown: false,
+              tabBarLabelStyle: { fontFamily },
+              tabBarActiveTintColor: accent,
+              tabBarInactiveTintColor: muted,
+              tabBarStyle: { backgroundColor: 'white', borderTopColor: line },
+            }}
+          >
+            {tabs.map(([name, title, path]) => (
+              <Tabs.Screen
+                key={name}
+                name={name}
+                options={{
+                  title,
+                  tabBarIcon: ({ color }) => (
+                    <Svg width={24} height={24} viewBox="0 0 24 24">
+                      <Path
+                        d={path}
+                        stroke={color}
+                        strokeWidth={1.8}
+                        fill="none"
+                        strokeLinejoin="miter"
+                        strokeLinecap="square"
+                      />
+                    </Svg>
+                  ),
+                }}
+              />
+            ))}
+          </Tabs>
+        </LibraryProvider>
+      </ToastProvider>
     </SafeAreaView>
   );
 }
