@@ -54,9 +54,9 @@ export default function Settings() {
     }
   }
   return (
-    <Page title="Settings">
+    <Page title="Settings" maxWidth="100%">
       <View style={s.card}>
-        <Text style={s.heading}>Box dimensions</Text>
+        <Text style={s.heading}>Box Defaults</Text>
         <Choice
           items={['cm', 'in'] as const}
           value={data.unit}
