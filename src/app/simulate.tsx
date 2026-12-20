@@ -41,7 +41,7 @@ export default function Simulate() {
   });
   const visible = curves.filter((d) => d.isDisplayed && d.points.length);
   return (
-    <Page title="Simulate" maxWidth={1440}>
+    <Page title="Simulate" maxWidth="100%">
       <SplitPanels
         largerPanel="main"
         mainOnRight
