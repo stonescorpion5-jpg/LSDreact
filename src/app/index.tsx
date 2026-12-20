@@ -7,7 +7,7 @@ import { matchesVolume, VolumeRangeFilter, type VolumeRange } from '../VolumeRan
 import { driverFields, rebuild, upsert, validImageUrl, type Driver } from '../model';
 import { useToast } from '../toast';
 import { useLibrary } from '../store';
-import { Button, CardGrid, Confirm, Dropdown, Field, Page, SplitPanels, line, s } from '../ui';
+import { Button, CardGrid, Confirm, Dropdown, Field, Page, line, s } from '../ui';
 
 function ProductImage({ driver, size }: { driver: Partial<Driver>; size: number }) {
   const [failed, setFailed] = useState<string[]>([]);
@@ -105,21 +105,14 @@ const DriverCard = memo(function DriverCard({
 }) {
   return (
     <>
-      <SplitPanels
-        splitAt={640}
-        largerPanel="side"
-        main={
-          <>
-            <ProductImage driver={d} size={100} />
-            <Text style={s.heading}>
-              {d.brand} {d.model}
-            </Text>
-            <Text style={s.note}>
-              {d.size}″ · {d.rms} W · Fs {d.fs} Hz · Qts {d.qts?.toFixed(2)}
-            </Text>
-          </>
-        }
-        side={
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 10 }}>
+          <Text style={s.heading}>
+            {d.brand} {d.model}
+          </Text>
+          <Text style={s.note}>
+            {d.size}″ · {d.rms} W · Fs {d.fs} Hz · Qts {d.qts?.toFixed(2)}
+          </Text>
           <View style={s.details}>
             <Text style={s.label}>RECOMMENDED ENCLOSURES</Text>
             <Text style={s.note}>
@@ -127,8 +120,9 @@ const DriverCard = memo(function DriverCard({
               {d.qts! >= butterworthQtc ? ' (fallback, 1.5 × Vas)' : ' (Qtc 0.707)'}
             </Text>
           </View>
-        }
-      />
+        </View>
+        <ProductImage driver={d} size={100} />
+      </View>
       <View style={[s.row, { marginTop: 'auto' }]}>
         <Button label="Edit" onPress={() => edit(d)} />
         {inUse ? (
