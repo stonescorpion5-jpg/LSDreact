@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useLocalSearchParams, useNavigation } from 'expo-router';
 import type { BottomTabNavigationProp } from 'expo-router/tabs';
 import { ResponseChart } from '../ResponseChart';
@@ -653,6 +653,14 @@ export default function Designs() {
   function edit(editId?: string) {
     navigation.setParams({ editId });
   }
+  useEffect(() => {
+    return navigation.addListener('tabPress', (event) => {
+      if (editing === undefined) return;
+      // Prevent the default tab action from restoring the previous editor parameters.
+      event.preventDefault();
+      navigation.navigate('design', {});
+    });
+  }, [editing, navigation]);
   const { unit } = data;
   if (!data.drivers.length)
     return (

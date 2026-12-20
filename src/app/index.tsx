@@ -1,9 +1,11 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
+import { useNavigation } from 'expo-router';
+import type { BottomTabNavigationProp } from 'expo-router/tabs';
 import { butterworthQtc } from '../lib/calculations';
 import { Text, View } from 'react-native';
 import { driverFields, rebuild, upsert, type Driver } from '../model';
 import { useLibrary } from '../store';
-import { Button, CardGrid, Confirm, Field, Page, SplitPanels, s } from '../ui';
+import { Button, CardGrid, Confirm, Dropdown, Field, Page, SplitPanels, line, s } from '../ui';
 
 function Editor({ driver, close }: { driver: Partial<Driver>; close: () => void }) {
   const { data, save } = useLibrary();
@@ -58,52 +60,118 @@ function Editor({ driver, close }: { driver: Partial<Driver>; close: () => void 
 export default function Drivers() {
   const { data, save } = useLibrary();
   const [editing, edit] = useState<Partial<Driver>>();
+  const [brandFilter, setBrandFilter] = useState('');
+  const [sizeFilter, setSizeFilter] = useState('');
+  const navigation = useNavigation<BottomTabNavigationProp<{ index: undefined }>>();
+  useEffect(() => navigation.addListener('tabPress', () => edit(undefined)), [navigation]);
   if (editing) return <Editor driver={editing} close={() => edit(undefined)} />;
+  const brands = [...new Set(data.drivers.map((driver) => driver.brand))].sort((a, b) =>
+    a.localeCompare(b),
+  );
+  const brand = brands.includes(brandFilter) ? brandFilter : '';
+  const byBrand = data.drivers.filter((driver) => !brand || driver.brand === brand);
+  const sizes = [...new Set(byBrand.map((driver) => driver.size))].sort((a, b) => a - b);
+  const size = sizes.includes(Number(sizeFilter)) ? sizeFilter : '';
+  const groups = new Map<string, Driver[]>();
+  for (const driver of byBrand) {
+    if (size && driver.size !== Number(size)) continue;
+    const group = groups.get(driver.brand);
+    if (group) group.push(driver);
+    else groups.set(driver.brand, [driver]);
+  }
+  const brandGroups = [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));
   return (
     <Page title="Drivers" maxWidth="100%">
       <Button primary label="+ New driver" onPress={() => edit({})} />
-      <CardGrid>
-        {data.drivers.map((d) => (
-          <Fragment key={d.id}>
-            <SplitPanels
-              splitAt={640}
-              largerPanel="side"
-              main={
-                <>
-                  <Text style={s.heading}>
-                    {d.brand} {d.model}
-                  </Text>
-                  <Text style={s.note}>
-                    {d.size}″ · {d.rms} W · Fs {d.fs} Hz · Qts {d.qts?.toFixed(2)}
-                  </Text>
-                </>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Dropdown
+            label="Brand"
+            options={[
+              { label: 'All brands', value: '' },
+              ...brands.map((value) => ({ label: value, value })),
+            ]}
+            value={brand}
+            select={(value) => {
+              setBrandFilter(value);
+              if (
+                size &&
+                !data.drivers.some(
+                  (driver) => (!value || driver.brand === value) && driver.size === Number(size),
+                )
+              ) {
+                setSizeFilter('');
               }
-              side={
-                <View style={s.details}>
-                  <Text style={s.label}>RECOMMENDED ENCLOSURES</Text>
-                  <Text style={s.note}>
-                    Ported {d.recPortedVb} L at {d.recPortedFb} Hz{'\n'}Sealed {d.recSealedVb} L
-                    {d.qts! >= butterworthQtc ? ' (fallback, 1.5 × Vas)' : ' (Qtc 0.707)'}
-                  </Text>
-                </View>
-              }
-            />
-            <View style={[s.row, { marginTop: 'auto' }]}>
-              <Button label="Edit" onPress={() => edit(d)} />
-              {data.designs.some((item) => item.driverId === d.id) ? (
-                <Text style={s.note}>In use by a design</Text>
-              ) : (
-                <Confirm
-                  label="Delete"
-                  action={() =>
-                    save({ ...data, drivers: data.drivers.filter((item) => item.id !== d.id) })
+            }}
+          />
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Dropdown
+            label="Size"
+            options={[
+              { label: 'All sizes', value: '' },
+              ...sizes.map((value) => ({ label: value + '″', value: String(value) })),
+            ]}
+            value={size}
+            select={setSizeFilter}
+          />
+        </View>
+      </View>
+      {groups.size ? null : <Text style={s.note}>No drivers match the filters.</Text>}
+      {brandGroups.map(([name, drivers]) => (
+        <View key={name} style={{ gap: 14 }}>
+          {groups.size > 1 ? (
+            <Text
+              accessibilityRole="header"
+              style={[s.heading, { borderBottomWidth: 1, borderBottomColor: line, paddingBottom: 8 }]}
+            >
+              {name}
+            </Text>
+          ) : null}
+          <CardGrid>
+            {drivers.map((d) => (
+              <Fragment key={d.id}>
+                <SplitPanels
+                  splitAt={640}
+                  largerPanel="side"
+                  main={
+                    <>
+                      <Text style={s.heading}>
+                        {d.brand} {d.model}
+                      </Text>
+                      <Text style={s.note}>
+                        {d.size}″ · {d.rms} W · Fs {d.fs} Hz · Qts {d.qts?.toFixed(2)}
+                      </Text>
+                    </>
+                  }
+                  side={
+                    <View style={s.details}>
+                      <Text style={s.label}>RECOMMENDED ENCLOSURES</Text>
+                      <Text style={s.note}>
+                        Ported {d.recPortedVb} L at {d.recPortedFb} Hz{'\n'}Sealed {d.recSealedVb} L
+                        {d.qts! >= butterworthQtc ? ' (fallback, 1.5 × Vas)' : ' (Qtc 0.707)'}
+                      </Text>
+                    </View>
                   }
                 />
-              )}
-            </View>
-          </Fragment>
-        ))}
-      </CardGrid>
+                <View style={[s.row, { marginTop: 'auto' }]}>
+                  <Button label="Edit" onPress={() => edit(d)} />
+                  {data.designs.some((item) => item.driverId === d.id) ? (
+                    <Text style={s.note}>In use by a design</Text>
+                  ) : (
+                    <Confirm
+                      label="Delete"
+                      action={() =>
+                        save({ ...data, drivers: data.drivers.filter((item) => item.id !== d.id) })
+                      }
+                    />
+                  )}
+                </View>
+              </Fragment>
+            ))}
+          </CardGrid>
+        </View>
+      ))}
     </Page>
   );
 }
