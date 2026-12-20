@@ -1,5 +1,4 @@
 import { enrichDriver } from './lib/calculations';
-import { seedDrivers } from './lib/seedData';
 import { calculate, types, type Design } from './acoustics';
 import type { Driver } from './lib/types';
 export type { Design, Driver };
@@ -11,13 +10,13 @@ export type Library = {
   defaultType: Design['type'];
 };
 
-export function initialLibrary(warn?: (message: string) => void): Library {
-  return {
-    drivers: seedDrivers.map((driver, i) => enrichDriver({ ...driver, id: 'seed-' + i }, warn)),
-    designs: [],
-    unit: 'cm',
-    defaultType: 'Ported',
-  };
+export function emptyLibrary(): Library {
+  return { drivers: [], designs: [], unit: 'cm', defaultType: 'Ported' };
+}
+
+export async function initialLibrary(warn?: (message: string) => void): Promise<Library> {
+  const { default: backup } = await import('../local-data/initial-library.json');
+  return restore(JSON.stringify(backup), emptyLibrary(), warn);
 }
 
 export function upsert<T extends { id: string }>(items: T[], item: T) {

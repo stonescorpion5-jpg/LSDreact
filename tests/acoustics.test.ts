@@ -14,10 +14,28 @@ import {
   sweep,
   type Design,
 } from '../src/acoustics';
-import { initialLibrary, rebuild, restore } from '../src/model';
+import { emptyLibrary, initialLibrary, rebuild, restore } from '../src/model';
 import { enrichDriver } from '../src/lib/calculations';
+import { referenceDrivers } from './fixtures/referenceDrivers';
 
-const driver = { ...initialLibrary().drivers[0], fs: 30, qts: 0.4, vas: 60 };
+function referenceLibrary() {
+  return {
+    ...emptyLibrary(),
+    drivers: referenceDrivers.map((driver, i) => enrichDriver({ ...driver, id: 'seed-' + i })),
+  };
+}
+
+test('initial library loads the complete supplied backup', async () => {
+  const library = await initialLibrary();
+  assert.equal(library.drivers.length, 463);
+  assert.equal(library.drivers.filter((driver) => driver.imageData).length, 459);
+  assert.equal(new Set(library.drivers.map((driver) => driver.id)).size, 463);
+  assert.equal(library.designs.length, 0);
+  assert.equal(library.unit, 'cm');
+  assert.equal(library.defaultType, 'Ported');
+});
+
+const driver = { ...referenceLibrary().drivers[0], fs: 30, qts: 0.4, vas: 60 };
 const box: Design = {
   id: 'box',
   name: 'Reference',
@@ -46,7 +64,7 @@ test('sealed recommendation starts at B2, with a fallback only for unreachable t
   for (const qts of [Math.SQRT1_2, 0.8]) {
     assert.equal(enrichDriver({ ...driver, qts }).recSealedVb, 90);
   }
-  const saved = rebuild({ ...initialLibrary(), drivers: [driver], designs: [box] });
+  const saved = rebuild({ ...referenceLibrary(), drivers: [driver], designs: [box] });
   assert.equal(saved.designs[0].vb, box.vb);
 });
 
@@ -76,7 +94,7 @@ test('alignment targets, coupling, incompatible drivers and parallel cancellatio
     close(effectiveVas(d, driver), 30);
     close(0.4 * Math.sqrt(1 + 30 / d.vb), target);
   }
-  const low = initialLibrary().drivers[2];
+  const low = referenceLibrary().drivers[2];
   const b4 = calculate({ ...box, type: 'Ported', alignment: 'Butterworth B4' }, low);
   assert.ok(b4.seriesOhms! > 0);
   close(gain(b4, low, low.fs), Math.SQRT1_2);
@@ -97,14 +115,14 @@ test('passive mass, sizing-only output and backup migration', () => {
     ((1000 + (1.2 * 343 ** 2 * 0.05 ** 2) / 0.03) * 1000) / (60 * Math.PI) ** 2 - 100,
   );
   assert.deepEqual(sweep(pr, driver), []);
-  const library = initialLibrary();
+  const library = referenceLibrary();
   const designs = [box, { ...box, type: 'Bandpass 6 series', id: 'series' }, { ...pr, id: 'pr' }];
   const saved = restore(JSON.stringify({ designs }), library);
   const again = restore(JSON.stringify(saved), library);
   assert.deepEqual(JSON.parse(JSON.stringify(again)), JSON.parse(JSON.stringify(saved)));
 });
 test('Simulate SPL mode shares one watt across drivers', () => {
-  const unit = initialLibrary().drivers[0];
+  const unit = referenceLibrary().drivers[0];
   const level = (d: Design) => splSweep(d, unit)[200].y;
   close(level(box), unit.spl! + sweep(box, unit)[200].y);
   close(level({ ...box, nod: 2, vb: 60 }) - level(box), 10 * Math.log10(2));
@@ -113,7 +131,7 @@ test('Simulate SPL mode shares one watt across drivers', () => {
   assert.deepEqual(splSweep({ ...box, type: 'Passive radiator' }, unit), []);
 });
 test('Max SPL respects rated power and the one-way displacement limit', () => {
-  const unit = initialLibrary().drivers[0];
+  const unit = referenceLibrary().drivers[0];
   assert.equal(unit.sd, 881.2);
   const limited = { ...unit, xmax: 0.1, sd: 500 };
   // 500 cm² x 0.1 mm gives 5 cm³ peak displacement at 10 Hz.
@@ -148,7 +166,7 @@ test('Max SPL includes exterior vent flow and internal coupling', () => {
   }
 });
 test('driver volume scaling preserves alignment for standard and coupled pairs', () => {
-  const unit = initialLibrary().drivers[0];
+  const unit = referenceLibrary().drivers[0];
   const single = calculate({ ...box, alignment: 'Butterworth B2' }, unit);
   for (const [nod, isobaric, multiplier] of [
     [2, false, 2],
@@ -178,7 +196,7 @@ test('square ports preserve equal opening area, length and net box volume', () =
   assert.throws(() => calculate({ ...square, rearDiameter: 0 }, driver));
 });
 test('separate square and round bandpass settings survive JSON restore', () => {
-  const library = initialLibrary();
+  const library = referenceLibrary();
   const design = calculate(
     {
       ...box,

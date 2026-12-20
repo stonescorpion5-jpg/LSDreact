@@ -14,6 +14,7 @@ export default function Settings() {
   const { show } = useToast();
   const [message, report] = useState('');
   const [pending, preview] = useState<{ raw: string; result: Library }>();
+  const [resetting, setResetting] = useState(false);
   async function load() {
     report('');
     try {
@@ -53,6 +54,18 @@ export default function Settings() {
       }
     } catch (e) {
       show('Export failed. ' + (e as Error).message);
+    }
+  }
+  async function reset() {
+    setResetting(true);
+    try {
+      save(await initialLibrary((message) => show(message, 'warning')));
+      preview(undefined);
+      report('');
+    } catch (e) {
+      show('Reset failed. ' + (e as Error).message);
+    } finally {
+      setResetting(false);
     }
   }
   return (
@@ -112,14 +125,11 @@ export default function Settings() {
         <Text style={s.note}>
           Reset removes custom drivers, designs and preferences on this device.
         </Text>
-        <Confirm
-          label="Reset library"
-          action={() => {
-            save(initialLibrary((message) => show(message, 'warning')));
-            preview(undefined);
-            report('');
-          }}
-        />
+        {resetting ? (
+          <Text style={s.note}>Restoring initial library…</Text>
+        ) : (
+          <Confirm label="Reset library" action={reset} />
+        )}
       </View>
     </Page>
   );

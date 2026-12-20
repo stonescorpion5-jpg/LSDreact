@@ -33,7 +33,7 @@
     "web": "expo start --web",
     "build": "expo export --platform web && node scripts/web-routes.cjs",
     "lint": "expo lint",
-    "test": "tsc --ignoreConfig tests/acoustics.test.ts --types node --skipLibCheck --target es2022 --module commonjs --outDir .expo/tests && node --test .expo/tests/tests/acoustics.test.js"
+    "test": "tsc --ignoreConfig tests/acoustics.test.ts --types node --skipLibCheck --target es2022 --module commonjs --resolveJsonModule --esModuleInterop --outDir .expo/tests && node --test .expo/tests/tests/acoustics.test.js"
   },
   "private": true
 }

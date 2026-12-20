@@ -1,7 +1,7 @@
 import { readLibrary, writeLibrary } from './lib/libraryStorage';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, Text, View } from 'react-native';
-import { initialLibrary, restore, restoreDriverTransfer, type Library } from './model';
+import { emptyLibrary, initialLibrary, restore, restoreDriverTransfer, type Library } from './model';
 import { useToast } from './toast';
 import { s, Button } from './ui';
 
@@ -21,10 +21,13 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
     readLibrary()
-      .then((raw) => {
+      .then(async (raw) => {
         if (!active) return;
-        const defaults = initialLibrary((message) => show(message, 'warning'));
-        const loaded = raw === null ? defaults : restore(raw, { ...defaults, drivers: [] }, (message) => show(message, 'warning'));
+        const warn = (message: string) => { if (active) show(message, 'warning'); };
+        const loaded = raw === null
+          ? await initialLibrary(warn)
+          : restore(raw, emptyLibrary(), warn);
+        if (!active) return;
         latest.current = loaded;
         setData(loaded);
       })

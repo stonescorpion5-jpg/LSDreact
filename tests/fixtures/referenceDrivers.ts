@@ -1,6 +1,6 @@
-import { Driver } from './types';
+import type { Driver } from '../../src/lib/types';
 
-export const seedDrivers: Omit<Driver, 'id'>[] = [
+export const referenceDrivers: Omit<Driver, 'id'>[] = [
   {
     brand: 'Eminence',
     model: 'Kappalite 3015LF-4',
