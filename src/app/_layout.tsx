@@ -2,10 +2,10 @@ import { Tabs } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { LibraryProvider } from '../store';
-import { accent, muted, line, fontFamily } from '../ui';
+import { accent, designIconPath, muted, line, fontFamily } from '../ui';
 
 const tabs = [
-  ['design', 'Designs', 'M4 2h16v20H4z M12 5v2 M12 10a4.5 4.5 0 1 0 .01 0'],
+  ['design', 'Designs', designIconPath],
   ['simulate', 'Simulate', 'M3 3v17h18 M4 15l5-7 4 5 8-9'],
   [
     'index',

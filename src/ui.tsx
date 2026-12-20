@@ -9,6 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 export const fontFamily = Platform.select({
   web: '-apple-system, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
@@ -21,6 +22,7 @@ export const ink = '#171717',
   muted = '#565656',
   line = '#dedede',
   surface = '#f4f4f4';
+export const designIconPath = 'M4 2h16v20H4z M12 5v2 M12 10a4.5 4.5 0 1 0 .01 0';
 export const s = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
   card: {
@@ -78,7 +80,27 @@ export function Page({
           paddingBottom: 54,
         }}
       >
-        <Text style={s.label}>LOUDSPEAKER DESIGNER</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text style={{ fontFamily, fontSize: 18, lineHeight: 20, fontWeight: '800', color: ink }}>
+            Loudspeaker{'\n'}Designer
+          </Text>
+          <Svg
+            width={42}
+            height={42}
+            viewBox="0 0 24 24"
+            accessible={Platform.OS === 'web' ? undefined : false}
+            aria-hidden={Platform.OS === 'web' ? true : undefined}
+          >
+            <Path
+              d={designIconPath}
+              fill="none"
+              stroke={ink}
+              strokeWidth={1.8}
+              strokeLinejoin="miter"
+              strokeLinecap="square"
+            />
+          </Svg>
+        </View>
         <Text
           accessibilityRole="header"
           style={{ fontFamily, fontSize: 30, fontWeight: '800', color: ink }}

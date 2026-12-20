@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { butterworthQtc } from '../lib/calculations';
 import { Text, View } from 'react-native';
 import { driverFields, rebuild, upsert, type Driver } from '../model';
@@ -64,43 +64,44 @@ export default function Drivers() {
       <Button primary label="+ New driver" onPress={() => edit({})} />
       <CardGrid>
         {data.drivers.map((d) => (
-          <SplitPanels
-            key={d.id}
-            splitAt={640}
-            largerPanel="side"
-            main={
-              <>
-                <Text style={s.heading}>
-                  {d.brand} {d.model}
-                </Text>
-                <Text style={s.note}>
-                  {d.size}″ · {d.rms} W · Fs {d.fs} Hz · Qts {d.qts?.toFixed(2)}
-                </Text>
-                <View style={s.row}>
-                  <Button label="Edit" onPress={() => edit(d)} />
-                  {data.designs.some((item) => item.driverId === d.id) ? (
-                    <Text style={s.note}>In use by a design</Text>
-                  ) : (
-                    <Confirm
-                      label="Delete"
-                      action={() =>
-                        save({ ...data, drivers: data.drivers.filter((item) => item.id !== d.id) })
-                      }
-                    />
-                  )}
+          <Fragment key={d.id}>
+            <SplitPanels
+              splitAt={640}
+              largerPanel="side"
+              main={
+                <>
+                  <Text style={s.heading}>
+                    {d.brand} {d.model}
+                  </Text>
+                  <Text style={s.note}>
+                    {d.size}″ · {d.rms} W · Fs {d.fs} Hz · Qts {d.qts?.toFixed(2)}
+                  </Text>
+                </>
+              }
+              side={
+                <View style={s.card}>
+                  <Text style={s.label}>RECOMMENDED ENCLOSURES</Text>
+                  <Text style={s.note}>
+                    Ported {d.recPortedVb} L at {d.recPortedFb} Hz{'\n'}Sealed {d.recSealedVb} L
+                    {d.qts! >= butterworthQtc ? ' (fallback, 1.5 × Vas)' : ' (Qtc 0.707)'}
+                  </Text>
                 </View>
-              </>
-            }
-            side={
-              <View style={s.card}>
-                <Text style={s.label}>RECOMMENDED ENCLOSURES</Text>
-                <Text style={s.note}>
-                  Ported {d.recPortedVb} L at {d.recPortedFb} Hz{'\n'}Sealed {d.recSealedVb} L
-                  {d.qts! >= butterworthQtc ? ' (fallback, 1.5 × Vas)' : ' (Qtc 0.707)'}
-                </Text>
-              </View>
-            }
-          />
+              }
+            />
+            <View style={[s.row, { marginTop: 'auto' }]}>
+              <Button label="Edit" onPress={() => edit(d)} />
+              {data.designs.some((item) => item.driverId === d.id) ? (
+                <Text style={s.note}>In use by a design</Text>
+              ) : (
+                <Confirm
+                  label="Delete"
+                  action={() =>
+                    save({ ...data, drivers: data.drivers.filter((item) => item.id !== d.id) })
+                  }
+                />
+              )}
+            </View>
+          </Fragment>
         ))}
       </CardGrid>
     </Page>

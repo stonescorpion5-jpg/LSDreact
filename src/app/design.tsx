@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useLocalSearchParams, useNavigation } from 'expo-router';
 import type { BottomTabNavigationProp } from 'expo-router/tabs';
 import { ResponseChart } from '../ResponseChart';
+import { EnclosureIcon } from '../EnclosureIcon';
 import { butterworthQtc, sealedStartVolume } from '../lib/calculations';
 import {
   maxSplSweep,
@@ -675,33 +676,37 @@ export default function Designs() {
           const driver = data.drivers.find((item) => item.id === d.driverId);
 
           return (
-            <SplitPanels
-              key={d.id}
-              splitAt={640}
-              largerPanel="side"
-              main={
-                <>
+            <Fragment key={d.id}>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+                <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
                   <Text style={s.label}>
                     {d.type.toUpperCase()}
                     {d.isobaric ? ' · ISOBARIC' : ''}
                   </Text>
                   <Text style={s.heading}>{d.name}</Text>
+                </View>
+                <EnclosureIcon type={d.type} isobaric={d.isobaric} />
+              </View>
+              <SplitPanels
+                splitAt={640}
+                largerPanel="side"
+                main={
                   <Text style={s.note}>
                     {d.nod} × {driver?.brand} {driver?.model}
                   </Text>
-                  <View style={s.row}>
-                    <Button label="Edit" onPress={() => edit(d.id)} />
-                    <Confirm
-                      label="Delete"
-                      action={() =>
-                        save({ ...data, designs: data.designs.filter((item) => item.id !== d.id) })
-                      }
-                    />
-                  </View>
-                </>
-              }
-              side={driver ? <Details d={d} driver={driver} unit={unit} /> : null}
-            />
+                }
+                side={driver ? <Details d={d} driver={driver} unit={unit} /> : null}
+              />
+              <View style={[s.row, { marginTop: 'auto' }]}>
+                <Button label="Edit" onPress={() => edit(d.id)} />
+                <Confirm
+                  label="Delete"
+                  action={() =>
+                    save({ ...data, designs: data.designs.filter((item) => item.id !== d.id) })
+                  }
+                />
+              </View>
+            </Fragment>
           );
         })}
       </CardGrid>
